@@ -1133,3 +1133,32 @@ and source-snapshot resource types; interaction creation keeps its narrower
 supported resource contract. Poll listing accepts `action` (`get`, `list` or
 `markdown`), `pollId`, `threadId`, `outcome` and `after` in its JSON request as
 appropriate. Expired event cursors retain the API's validation exit code 8.
+
+### Changes
+
+Use `commentary changes create --file change.json --idempotency-key <key>` with `--workspace <id>` and a registered agent credential explicitly consented for `commentary.changes.read` and `commentary.changes.write`. The JSON supplies `objective` and `accountableViewerId`; a commit, Project or review is optional. Resume with `commentary changes get --change <id>`. Updates require `--etag` and an exact retry key. Human-only access, participation and lifecycle management remains unavailable to agents, and completion is not supported. Linked resources require their own access.
+
+Exact Change checkpoints use `changes source discover --change <id> --file selection.json` with repository,
+kind and exact intake fields, followed by existing `source-snapshot publish` publication and
+`changes revisions publish --change <id> --file checkpoint.json --etag '"<id>:v1"'
+--idempotency-key <key>`. Use `changes revisions get <revisionId> --change <id>` and
+`changes source capture <revisionId> --change <id>` for exact historical reads and
+capture status. `changes revisions list --change <id> --before <publicationOrder>`
+pages publication order independently of Git ancestry. Attribution is an explicit
+commit list; it never expands to the bounding range or claims integration.
+
+## Review expectations
+
+`expectations` manages advisory perspectives through the versioned HTTP API.
+Explicitly consent `commentary.review_profiles.read` or
+`commentary.review_profiles.write`; Change discovery also requires independent
+Change and source snapshot read scopes. Existing grants are unchanged.
+
+Use `expectations create --file profile.json`, `expectations list --scope
+'{"kind":"workspace","id":"workspace-1"}'`, and `expectations effective
+--change change-1 --revision-id revision-1`. Profile identities are positional
+for get/update/publish/bind. Writes use `--etag` and `--idempotency-key` when
+required; use the same key only for identical retries. `test` previews the exact
+selected checkpoint; `snapshot` saves the returned preview digest. Authored
+classification corrections retain a reason and immutable history. Profile
+authorship grants no mandatory, waiver, human approval or deployment authority.

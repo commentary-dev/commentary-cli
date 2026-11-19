@@ -678,3 +678,157 @@ it("TRACKER-007 does not preserve a nonexistent submitted payload for a read-onl
   await expect(readFile(path.join(cwd, ".commentary", "conflicts"))).rejects.toThrow();
   expect(fetchImpl).toHaveBeenCalledTimes(1);
 });
+
+describe("Changes transport", () => {
+  it("creates and resumes source-free work in the explicitly selected workspace", async () => {
+    const calls: {
+      url: string;
+      method: string;
+      body: Record<string, unknown> | null;
+      key: string | null;
+    }[] = [];
+    const fetchImpl: typeof fetch = async (url, init) => {
+      calls.push({
+        url: String(url),
+        method: init?.method ?? "GET",
+        body: init?.body ? JSON.parse(String(init.body)) : null,
+        key: new Headers(init?.headers).get("idempotency-key"),
+      });
+      return response({ id: "change-1", version: 1 }, 200, { etag: '"change-1:v1"' });
+    };
+    expect(
+      await invoke(
+        ["changes", "create", "--stdin", "--idempotency-key", "change-create"],
+        fetchImpl,
+        { objective: "Implement bounded work", accountableViewerId: "owner-1" },
+      ),
+    ).toBe(0);
+    expect(calls[0]).toMatchObject({
+      url: "https://commentary.test/api/v1/changes",
+      method: "POST",
+      key: "change-create",
+      body: {
+        workspaceId: "workspace-1",
+        objective: "Implement bounded work",
+        accountableViewerId: "owner-1",
+      },
+    });
+    expect(calls[0]!.body).not.toHaveProperty("projectId");
+    expect(await invoke(["changes", "get", "--change", "change-1"], fetchImpl)).toBe(0);
+    expect(calls[1]).toMatchObject({
+      url: "https://commentary.test/api/v1/changes/change-1",
+      method: "GET",
+    });
+  });
+});
+
+it("ASSURANCE-002 publishes exact source and reads historical revisions without latest substitution", async () => {
+  const calls: { url: string; method: string; body: unknown; etag: string | null }[] = [];
+  const fetchImpl: typeof fetch = async (url, init) => {
+    calls.push({
+      url: String(url),
+      method: init?.method ?? "GET",
+      body: init?.body ? JSON.parse(String(init.body)) : null,
+      etag: new Headers(init?.headers).get("if-match"),
+    });
+    return response({ id: "checkpoint-1", version: 1 }, 200, { etag: '"change-1:v2"' });
+  };
+  const sourceVector = [
+    {
+      baselineSnapshotId: "baseline-1",
+      integratedSnapshotId: "reviewed-1",
+      attribution: [{ commitSha: "b".repeat(40), parentSha: "a".repeat(40) }],
+      originalSelection: "Explicit B",
+    },
+  ];
+  expect(
+    await invoke(
+      [
+        "changes",
+        "revisions",
+        "publish",
+        "--change",
+        "change-1",
+        "--stdin",
+        "--etag",
+        '"change-1:v1"',
+        "--idempotency-key",
+        "source-publication",
+      ],
+      fetchImpl,
+      { sourceVector },
+    ),
+  ).toBe(0);
+  expect(calls[0]).toMatchObject({
+    url: "https://commentary.test/api/v1/changes/change-1/revisions",
+    method: "POST",
+    body: { sourceVector },
+    etag: '"change-1:v1"',
+  });
+  expect(
+    await invoke(
+      ["changes", "revisions", "get", "checkpoint-1", "--change", "change-1"],
+      fetchImpl,
+    ),
+  ).toBe(0);
+  expect(calls[1]!.url).toBe(
+    "https://commentary.test/api/v1/changes/change-1/revisions/checkpoint-1",
+  );
+  expect(
+    await invoke(
+      ["changes", "revisions", "list", "--change", "change-1", "--before", "2"],
+      fetchImpl,
+    ),
+  ).toBe(0);
+  expect(calls[2]!.url).toContain("before=2");
+  expect(
+    await invoke(
+      ["changes", "revisions", "list", "--change", "change-1", "--before", "1.5"],
+      fetchImpl,
+    ),
+  ).not.toBe(0);
+});
+
+it("ASSURANCE-017 preserves numeric composition negotiation and assessment generation cursors", async () => {
+  const calls: string[] = [];
+  const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+    calls.push(String(url));
+    return response({ items: [], nextBeforeGeneration: null });
+  });
+  expect(
+    await invoke(
+      [
+        "changes",
+        "revisions",
+        "get",
+        "revision-1",
+        "--change",
+        "change-1",
+        "--composition-version",
+        "2",
+      ],
+      fetchImpl,
+    ),
+  ).toBe(0);
+  expect(calls[0]).toContain("compositionVersion=2");
+  expect(
+    await invoke(["assessments", "runs", "request-1", "--before-generation", "2"], fetchImpl),
+  ).toBe(0);
+  expect(calls[1]).toContain("beforeGeneration=2");
+  expect(
+    await invoke(
+      [
+        "changes",
+        "revisions",
+        "get",
+        "revision-1",
+        "--change",
+        "change-1",
+        "--composition-version",
+        "2e0",
+      ],
+      fetchImpl,
+    ),
+  ).not.toBe(0);
+  expect(fetchImpl).toHaveBeenCalledTimes(2);
+});

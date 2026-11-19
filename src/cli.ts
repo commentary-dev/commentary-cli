@@ -1,3 +1,4 @@
+import { addAssuranceCommands } from "./assurance-commands.js";
 import { addReviewCollaborationCommands } from "./review-collaboration-commands.js";
 import { Command, Option } from "commander";
 import {
@@ -204,6 +205,7 @@ export function buildProgram(runtime: CommandRuntime) {
   addDecisionAndFulfillmentCommands(program, runtime);
   addAgentCommands(program, runtime);
   addProjectCommands(program, runtime);
+  addAssuranceCommands(program, runtime);
   addPackageCommands(program, runtime);
   addEngineeringCommands(program, runtime);
 
@@ -780,9 +782,15 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
     }
     if (commanderError.code?.startsWith("commander.")) {
       if (
-        ["project", "tracker", "package", "review-session", "source-snapshot", "evidence"].some(
-          (command) => argv.includes(command),
-        )
+        [
+          "changes",
+          "project",
+          "tracker",
+          "package",
+          "review-session",
+          "source-snapshot",
+          "evidence",
+        ].some((command) => argv.includes(command))
       )
         commanderError.exitCode = ExitCode.Usage;
       if (
@@ -794,6 +802,7 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "changes",
           "project",
           "tracker",
           "package",
@@ -818,6 +827,7 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "changes",
           "project",
           "tracker",
           "package",
