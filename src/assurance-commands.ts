@@ -159,7 +159,9 @@ export function addAssuranceCommands(program: Command, runtime: CommandRuntime) 
   for (const workflow of Object.keys(catalog.workflows)) {
     root
       .command(workflow === "checkReadiness" ? "check-readiness" : workflow)
-      .description("Run explicit canonical steps; policy and human Decisions stay on the server.")
+      .description(
+        "Run exact canonical steps. Human Decisions require the eligible browser path; readiness is diagnostic.",
+      )
       .option("--file <path>", "Exact JSON steps, including ETags and retry identities.")
       .option("--stdin", "Read the same plan from standard input.")
       .requiredOption(

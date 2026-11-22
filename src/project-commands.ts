@@ -56,7 +56,9 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
       "commentary_assessments",
       program
         .command("assessments")
-        .description("Exact Change assessment requests and authorized human response reads."),
+        .description(
+          "Exact human requests, finite agent assessments and native finding responses.",
+        ),
     ],
     [
       "commentary_changes",
