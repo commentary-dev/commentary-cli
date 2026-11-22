@@ -1,8 +1,8 @@
-import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, mkdir, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { collectFiles } from "../src/files.js";
+import { collectFiles, readTrackedFiles } from "../src/files.js";
 
 let dir: string;
 
@@ -26,6 +26,43 @@ describe("file collection", () => {
 
     expect(files.map((file) => file.path)).toEqual(["docs/page.html", "docs/spec.md"]);
     expect(files.map((file) => file.contentType)).toEqual(["html", "markdown"]);
+  });
+
+  it("keeps directory, explicit and tracked source reads within the real review root", async () => {
+    const root = path.join(dir, "workspace"),
+      external = path.join(dir, "elsewhere");
+    await mkdir(root);
+    await mkdir(external);
+    await writeFile(path.join(root, "valid.ts"), "const valid=true;");
+    await writeFile(path.join(external, "other.ts"), "const outside=true;");
+    await symlink(
+      external,
+      path.join(root, "linked"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const source = { root, requestedContentType: "source_code" as const };
+    expect((await collectFiles(["."], source)).map((file) => file.path)).toEqual(["valid.ts"]);
+    await expect(collectFiles(["linked"], source)).rejects.toThrow(/outside the review root/);
+    await expect(collectFiles(["linked/other.ts"], source)).rejects.toThrow(
+      /outside the review root/,
+    );
+    await expect(
+      readTrackedFiles(root, [
+        { path: "linked/other.ts", contentType: "source_code", contentHash: "", sizeBytes: 0 },
+      ]),
+    ).rejects.toThrow(/outside the review root/);
+  });
+
+  it("preserves Form contracts beside code in explicitly selected source directories", async () => {
+    await writeFile(path.join(dir, "access.form.yaml"), "title: Access");
+    await writeFile(path.join(dir, "survey.form.json"), "{}");
+    await writeFile(path.join(dir, "implementation.ts"), "export {};");
+    const found = await collectFiles(["."], { root: dir, requestedContentType: "source_code" });
+    expect(found.map((file) => [file.path, file.contentType])).toEqual([
+      ["access.form.yaml", "markdown"],
+      ["implementation.ts", "source_code"],
+      ["survey.form.json", "markdown"],
+    ]);
   });
 
   it("rejects unsupported direct files", async () => {
