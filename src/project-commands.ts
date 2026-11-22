@@ -24,6 +24,7 @@ type Options = GlobalOptions & {
 const names: Record<string, string[]> = {
   applicability: ["applicability", "get"],
   scheduling: ["scheduling", "get"],
+  round: ["round", "get"],
   review_progress_reconcile: ["review", "reconcile"],
   records_patch: ["records", "update"],
   schema_apply: ["schema", "apply"],

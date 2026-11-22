@@ -1103,12 +1103,48 @@ boundaries require their own recorded evidence; CLI tests do not establish them.
 
 ## Current API parity
 
-The CLI covers the versioned 158-operation Projects catalog through commands and
+The CLI covers the versioned 242-operation Projects catalog through commands and
 local publication workflows. `npm run contracts:check` verifies that the runtime
 catalog and test snapshot agree. Maintainers can compare a supplied canonical
 contract with `npm run contracts:check -- --source <canonical-contract.json>`.
 The normal verification gate also checks that each operation has a reachable
 command or an explicit publication/sync step.
+
+Use the configured server's capability discovery before calling newer Review
+Profile operations. All Draft round commands take the immutable Draft revision
+ID. Read the chosen Profile version and keep the returned ETag and preview digest
+when applying an advisory Profile. A prior round keeps its selected version.
+
+```sh
+commentary --json --workspace workspace-1 expectations round catalog draft-1 revision-1
+commentary --json --workspace workspace-1 expectations round get draft-1 revision-1
+commentary --json --workspace workspace-1 expectations round preview draft-1 revision-1 --profile-id profile-1 --profile-version-id version-1
+commentary --json --workspace workspace-1 expectations round apply draft-1 revision-1 --file selection.json --etag "$ETAG" --idempotency-key apply-profile-1
+commentary --json --workspace workspace-1 expectations version profile-1 version-1
+```
+
+The selection file contains `profileId`, `profileVersionId`, and `previewSha256`.
+The standalone selection is advisory. Change policies and formal human Decisions
+retain their own authority. `interaction get <id> --json` reads the authorized
+Interaction. When the server supports it, a designated agent can receive a
+preserved human passage answer as `interaction.passageAnswer` in CLI output.
+
+For a passage question assigned to the current registered agent, use the
+original Interaction and its exact revision. `interaction messages list <id>`
+reads the conversation. Send a written response only after the current source
+and assignment are confirmed. The message is a contribution to the existing
+conversation.
+
+```sh
+commentary --json interaction get ixn_1
+commentary --json interaction messages list ixn_1
+commentary --json interaction messages send ixn_1 --file reply.json --etag "$ETAG" --idempotency-key reply-1
+```
+
+The reply file contains `body` and `revisionId` from the authorized
+Interaction. A registered responder needs its own account grant with current
+Interaction, workspace and review access. Stop if the original source or
+assignment is unavailable.
 
 Additional package operations use exact package and revision identities:
 

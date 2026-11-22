@@ -35,6 +35,23 @@ afterEach(async () => {
 });
 
 describe("agent HTTP v1 operations", () => {
+  it("preserves the designated agent's human passage answer without creating another interaction", async () => {
+    const passageAnswer = {
+      decisionId: "decision-1",
+      revisionId: "request-revision-1",
+      value: "Keep the original scope.",
+    };
+    const fetchImpl = vi.fn(async () => response({ id: "ixn_1", passageAnswer }));
+    const code = await runCli([...auth, "interaction", "get", "ixn_1"], {
+      cwd,
+      stdout,
+      stderr,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    expect(code, errors).toBe(0);
+    expect(JSON.parse(output).interaction.passageAnswer).toEqual(passageAnswer);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
   it.each([
     [
       ["interaction", "messages", "list", "ixn/a", "--cursor", "opaque+/="],

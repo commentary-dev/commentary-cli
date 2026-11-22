@@ -92,4 +92,83 @@ describe("ASSURANCE-003 expectations", () => {
     expect(result.code).not.toBe(0);
     expect(result.calls).toHaveLength(0);
   });
+  it("reads the selected draft round independently from its catalog and preview", async () => {
+    const path = "/api/v1/review-profiles/reviews/draft-1/revisions/revision-1";
+    const exact = await invoke(["round", "get", "draft-1", "revision-1"]);
+    expect(exact.code, exact.errors).toBe(0);
+    expect(new URL(exact.calls[0]!.url).pathname).toBe(path);
+    const catalog = await invoke([
+      "round",
+      "catalog",
+      "draft-1",
+      "revision-1",
+      "--search",
+      "Recovery",
+    ]);
+    expect(catalog.code, catalog.errors).toBe(0);
+    const catalogUrl = new URL(catalog.calls[0]!.url);
+    expect(catalogUrl.pathname).toBe(`${path}/catalog`);
+    expect(catalogUrl.searchParams.get("search")).toBe("Recovery");
+    const preview = await invoke([
+      "round",
+      "preview",
+      "draft-1",
+      "revision-1",
+      "--profile-id",
+      "profile-1",
+      "--profile-version-id",
+      "version-1",
+    ]);
+    expect(preview.code, preview.errors).toBe(0);
+    const previewUrl = new URL(preview.calls[0]!.url);
+    expect(previewUrl.pathname).toBe(`${path}/preview`);
+    expect(previewUrl.searchParams.get("profileVersionId")).toBe("version-1");
+  });
+  it("submits the selected profile version and preview digest with conditional retry controls", async () => {
+    const payload = {
+      profileId: "profile-1",
+      profileVersionId: "version-1",
+      previewSha256: "a".repeat(64),
+    };
+    const result = await invoke(
+      [
+        "round",
+        "apply",
+        "draft-1",
+        "revision-1",
+        "--stdin",
+        "--etag",
+        '"revision-1:v2"',
+        "--idempotency-key",
+        "exact-selection",
+      ],
+      payload,
+    );
+    expect(result.code, result.errors).toBe(0);
+    const request = result.calls[0]!;
+    expect(new URL(request.url).pathname).toBe(
+      "/api/v1/review-profiles/reviews/draft-1/revisions/revision-1",
+    );
+    expect(request.init?.method).toBe("POST");
+    expect(JSON.parse(String(request.init?.body))).toMatchObject(payload);
+    const headers = new Headers(request.init?.headers);
+    expect(headers.get("If-Match")).toBe('"revision-1:v2"');
+    expect(headers.get("Idempotency-Key")).toBe("exact-selection");
+    const invalid = await invoke(
+      [
+        "round",
+        "apply",
+        "draft-1",
+        "revision-1",
+        "--stdin",
+        "--etag",
+        '"revision-1:v2"',
+        "--idempotency-key",
+        "exact-selection",
+      ],
+      { ...payload, mandatory: true },
+    );
+    expect(invalid.code).not.toBe(0);
+    expect(invalid.calls).toHaveLength(0);
+  });
 });

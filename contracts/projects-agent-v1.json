@@ -12004,6 +12004,24 @@
                 "type": "boolean",
                 "default": false
               },
+              "reading": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "fileScope": {
+                    "enum": ["auto", "documents", "all"]
+                  },
+                  "revisionView": {
+                    "enum": ["auto", "document", "changes"]
+                  },
+                  "formPreview": {
+                    "enum": ["auto", "preview", "on_demand"]
+                  },
+                  "syncCodeComments": {
+                    "type": "boolean"
+                  }
+                }
+              },
               "consensus": {
                 "type": "object",
                 "additionalProperties": false,
@@ -12812,6 +12830,24 @@
               "polls": {
                 "type": "boolean",
                 "default": false
+              },
+              "reading": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "fileScope": {
+                    "enum": ["auto", "documents", "all"]
+                  },
+                  "revisionView": {
+                    "enum": ["auto", "document", "changes"]
+                  },
+                  "formPreview": {
+                    "enum": ["auto", "preview", "on_demand"]
+                  },
+                  "syncCodeComments": {
+                    "type": "boolean"
+                  }
+                }
               },
               "consensus": {
                 "type": "object",
@@ -13932,6 +13968,24 @@
               "polls": {
                 "type": "boolean",
                 "default": false
+              },
+              "reading": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "fileScope": {
+                    "enum": ["auto", "documents", "all"]
+                  },
+                  "revisionView": {
+                    "enum": ["auto", "document", "changes"]
+                  },
+                  "formPreview": {
+                    "enum": ["auto", "preview", "on_demand"]
+                  },
+                  "syncCodeComments": {
+                    "type": "boolean"
+                  }
+                }
               },
               "consensus": {
                 "type": "object",
@@ -22647,6 +22701,118 @@
         },
         "required": ["data"]
       },
+      "ExpectationPersonReference": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "member"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              }
+            },
+            "required": ["kind", "id"]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "group"
+              },
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              }
+            },
+            "required": ["kind", "id"]
+          }
+        ]
+      },
+      "ExpectationPeopleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "maintainer": {
+            "$ref": "#/$defs/ExpectationPersonReference"
+          },
+          "eligibleReviewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ExpectationPersonReference"
+            },
+            "maxItems": 8,
+            "minItems": 0
+          }
+        },
+        "required": ["maintainer", "eligibleReviewers"]
+      },
+      "ExpectationPerson": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["member", "group"]
+              },
+              "id": {
+                "type": "string",
+                "maxLength": 512,
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "available": {
+                "const": true
+              }
+            },
+            "required": ["kind", "id", "label", "available"]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["member", "group"]
+              },
+              "available": {
+                "const": false
+              }
+            },
+            "required": ["kind", "available"]
+          }
+        ]
+      },
+      "ExpectationPeople": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "maintainer": {
+            "$ref": "#/$defs/ExpectationPerson"
+          },
+          "eligibleReviewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ExpectationPerson"
+            },
+            "maxItems": 8,
+            "minItems": 0
+          }
+        },
+        "required": ["maintainer", "eligibleReviewers"]
+      },
       "ExpectationVersion": {
         "type": "object",
         "additionalProperties": false,
@@ -22745,6 +22911,20 @@
                 },
                 "maxItems": 20,
                 "minItems": 0
+              },
+              "reviewMaterials": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "presentationNotes": {
+                "type": "string",
+                "maxLength": 2000
               }
             },
             "required": [
@@ -22763,6 +22943,9 @@
           },
           "contentUnavailable": {
             "const": true
+          },
+          "people": {
+            "$ref": "#/$defs/ExpectationPeople"
           }
         },
         "required": ["id", "profileId", "version", "sha256", "content", "publishedAt"]
@@ -22909,6 +23092,20 @@
                 },
                 "maxItems": 20,
                 "minItems": 0
+              },
+              "reviewMaterials": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "presentationNotes": {
+                "type": "string",
+                "maxLength": 2000
               }
             },
             "required": [
@@ -22933,6 +23130,9 @@
           },
           "draftContentUnavailable": {
             "const": true
+          },
+          "draftPeople": {
+            "$ref": "#/$defs/ExpectationPeople"
           }
         },
         "required": ["id", "workspaceId", "scope", "version", "lifecycle", "draft", "published"]
@@ -23105,6 +23305,180 @@
           }
         },
         "required": ["binding", "profile", "source", "state", "reasons"]
+      },
+      "DraftRoundProfilePreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "$ref": "#/$defs/ExpectationVersion"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["applicable", "not_applicable", "unknown"]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["applicable", "not_applicable", "unknown"]
+                },
+                "explanation": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              },
+              "required": ["kind", "state", "explanation"]
+            },
+            "maxItems": 20,
+            "minItems": 0
+          },
+          "previewSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": ["profile", "state", "reasons", "previewSha256"]
+      },
+      "DraftRoundProfileApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "$ref": "#/$defs/ExpectationVersion"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["applicable", "not_applicable", "unknown"]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["applicable", "not_applicable", "unknown"]
+                },
+                "explanation": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              },
+              "required": ["kind", "state", "explanation"]
+            },
+            "maxItems": 20,
+            "minItems": 0
+          },
+          "previewSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "appliedAt": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": ["profile", "state", "reasons", "previewSha256", "id", "appliedAt"]
+      },
+      "DraftRoundProfiles": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionNumber": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "canApply": {
+            "type": "boolean"
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/DraftRoundProfileApplication"
+            },
+            "maxItems": 8,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "draftId",
+          "revisionId",
+          "workspaceId",
+          "revisionNumber",
+          "canApply",
+          "applications"
+        ]
+      },
+      "DraftRoundProfileChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "profileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 8192
+          }
+        },
+        "required": ["profileId", "profileVersionId", "version", "name", "purpose"]
       },
       "AssuranceRule": {
         "type": "object",
@@ -23632,6 +24006,20 @@
                 },
                 "maxItems": 20,
                 "minItems": 0
+              },
+              "reviewMaterials": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "presentationNotes": {
+                "type": "string",
+                "maxLength": 2000
               }
             },
             "required": [
@@ -23643,6 +24031,9 @@
               "reviewerCriteria",
               "conditions"
             ]
+          },
+          "people": {
+            "$ref": "#/$defs/ExpectationPeopleInput"
           }
         },
         "required": ["workspaceId", "scope", "content"]
@@ -23714,6 +24105,18 @@
               }
             ]
           },
+          "search": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": ["draft", "published", "archived"]
+          },
+          "includeScopeLabel": {
+            "type": "boolean"
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
@@ -23752,6 +24155,10 @@
                     "type": "null"
                   }
                 ]
+              },
+              "scopeLabel": {
+                "type": "string",
+                "maxLength": 2000
               }
             },
             "required": ["items", "nextCursor"]
@@ -23781,6 +24188,38 @@
         "properties": {
           "data": {
             "$ref": "#/$defs/ExpectationProfile"
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "getReviewProfileVersionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "versionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          }
+        },
+        "required": ["profileId", "versionId"]
+      },
+      "getReviewProfileVersionOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/ExpectationVersion"
           },
           "idempotencyReplayed": {
             "type": "boolean"
@@ -23871,6 +24310,20 @@
                 },
                 "maxItems": 20,
                 "minItems": 0
+              },
+              "reviewMaterials": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "presentationNotes": {
+                "type": "string",
+                "maxLength": 2000
               }
             },
             "required": [
@@ -23882,6 +24335,9 @@
               "reviewerCriteria",
               "conditions"
             ]
+          },
+          "people": {
+            "$ref": "#/$defs/ExpectationPeopleInput"
           }
         },
         "required": ["profileId", "content"]
@@ -24293,6 +24749,51 @@
         },
         "required": ["data"]
       },
+      "getAppliedChangeExpectationsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "snapshotId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          }
+        },
+        "required": ["changeId", "revisionId"]
+      },
+      "getAppliedChangeExpectationsOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExpectationSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
       "getChangeExpectationSnapshotInput": {
         "type": "object",
         "additionalProperties": false,
@@ -24482,6 +24983,223 @@
         "properties": {
           "data": {
             "$ref": "#/$defs/ExpectationClassification"
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "getDraftRoundProfilesInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          }
+        },
+        "required": ["draftId", "revisionId"]
+      },
+      "getDraftRoundProfilesOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DraftRoundProfiles"
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "listDraftRoundProfileCatalogInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "required": ["draftId", "revisionId"]
+      },
+      "listDraftRoundProfileCatalogOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/DraftRoundProfileChoice"
+                },
+                "maxItems": 100,
+                "minItems": 0
+              },
+              "nextCursor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["items", "nextCursor"]
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "previewDraftRoundProfileInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "profileId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "profileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          }
+        },
+        "required": ["draftId", "revisionId", "profileId", "profileVersionId"]
+      },
+      "previewDraftRoundProfileOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DraftRoundProfilePreview"
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "applyDraftRoundProfileInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "revisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "profileId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "profileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "previewSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": ["draftId", "revisionId", "profileId", "profileVersionId", "previewSha256"]
+      },
+      "applyDraftRoundProfileOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DraftRoundProfileApplication"
           },
           "idempotencyReplayed": {
             "type": "boolean"
@@ -24750,6 +25468,12 @@
           "createdAt": {
             "type": "string",
             "maxLength": 64
+          },
+          "perspectiveProfileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
           }
         },
         "required": [
@@ -24819,6 +25543,43 @@
           "state",
           "gaps"
         ]
+      },
+      "PreparedReviewPerspective": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "preparationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["applicable", "unknown"]
+          }
+        },
+        "required": ["profileVersionId", "name", "preparationId", "mandatory", "state"]
       },
       "Preparation": {
         "type": "object",
@@ -24991,6 +25752,20 @@
                 "type": "null"
               }
             ]
+          },
+          "perspectiveProfileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "perspectives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/PreparedReviewPerspective"
+            },
+            "maxItems": 100,
+            "minItems": 0
           }
         },
         "required": [
@@ -25069,6 +25844,12 @@
             },
             "maxItems": 20,
             "minItems": 0
+          },
+          "perspectiveProfileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
           }
         },
         "required": ["changeId", "revisionId", "snapshotId"]
@@ -25084,6 +25865,12 @@
             "pattern": "^[^\\s]+$"
           },
           "preparationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "perspectiveProfileVersionId": {
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
@@ -31216,6 +32003,23 @@
       "sideEffect": "none"
     },
     {
+      "operationId": "getReviewProfileVersion",
+      "action": "expectations_version",
+      "family": "commentary_changes",
+      "method": "GET",
+      "path": "/api/v1/review-profiles/{profileId}/versions/{versionId}",
+      "scopes": ["commentary.review_profiles.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "getReviewProfileVersionInput",
+      "outputSchema": "getReviewProfileVersionOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
       "operationId": "updateReviewProfile",
       "action": "expectations_update",
       "family": "commentary_changes",
@@ -31383,6 +32187,27 @@
       "sideEffect": "domain_fact"
     },
     {
+      "operationId": "getAppliedChangeExpectations",
+      "action": "expectations_applied",
+      "family": "commentary_changes",
+      "method": "GET",
+      "path": "/api/v1/changes/{changeId}/expectations/snapshots",
+      "scopes": [
+        "commentary.review_profiles.read",
+        "commentary.changes.read",
+        "commentary.source_snapshots.read"
+      ],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "getAppliedChangeExpectationsInput",
+      "outputSchema": "getAppliedChangeExpectationsOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
       "operationId": "getChangeExpectationSnapshot",
       "action": "expectations_snapshot_get",
       "family": "commentary_changes",
@@ -31460,6 +32285,74 @@
       "additionalFeatures": [],
       "inputSchema": "correctChangeClassificationInput",
       "outputSchema": "correctChangeClassificationOutput",
+      "ifMatch": true,
+      "idempotencyKey": true,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "domain_fact"
+    },
+    {
+      "operationId": "getDraftRoundProfiles",
+      "action": "expectations_round",
+      "family": "commentary_changes",
+      "method": "GET",
+      "path": "/api/v1/review-profiles/reviews/{draftId}/revisions/{revisionId}",
+      "scopes": ["commentary.review_profiles.read", "commentary.review.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "getDraftRoundProfilesInput",
+      "outputSchema": "getDraftRoundProfilesOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
+      "operationId": "listDraftRoundProfileCatalog",
+      "action": "expectations_round_catalog",
+      "family": "commentary_changes",
+      "method": "GET",
+      "path": "/api/v1/review-profiles/reviews/{draftId}/revisions/{revisionId}/catalog",
+      "scopes": ["commentary.review_profiles.read", "commentary.review.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "listDraftRoundProfileCatalogInput",
+      "outputSchema": "listDraftRoundProfileCatalogOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
+      "operationId": "previewDraftRoundProfile",
+      "action": "expectations_round_preview",
+      "family": "commentary_changes",
+      "method": "GET",
+      "path": "/api/v1/review-profiles/reviews/{draftId}/revisions/{revisionId}/preview",
+      "scopes": ["commentary.review_profiles.read", "commentary.review.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "previewDraftRoundProfileInput",
+      "outputSchema": "previewDraftRoundProfileOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
+      "operationId": "applyDraftRoundProfile",
+      "action": "expectations_round_apply",
+      "family": "commentary_changes",
+      "method": "POST",
+      "path": "/api/v1/review-profiles/reviews/{draftId}/revisions/{revisionId}",
+      "scopes": ["commentary.review_profiles.write", "commentary.review.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "applyDraftRoundProfileInput",
+      "outputSchema": "applyDraftRoundProfileOutput",
       "ifMatch": true,
       "idempotencyKey": true,
       "status": "implemented",
@@ -32258,6 +33151,7 @@
       "createReviewProfile",
       "listReviewProfiles",
       "getReviewProfile",
+      "getReviewProfileVersion",
       "updateReviewProfile",
       "publishReviewProfile",
       "listReviewProfileHistory",
@@ -32267,10 +33161,15 @@
       "getChangeExpectations",
       "testChangeExpectations",
       "snapshotChangeExpectations",
+      "getAppliedChangeExpectations",
       "getChangeExpectationSnapshot",
       "listChangeExpectationHistory",
       "getChangeClassification",
-      "correctChangeClassification"
+      "correctChangeClassification",
+      "getDraftRoundProfiles",
+      "listDraftRoundProfileCatalog",
+      "previewDraftRoundProfile",
+      "applyDraftRoundProfile"
     ],
     "preparation": ["prepareChangeReview", "getChangePreparation"],
     "evidence": [
@@ -32381,7 +33280,7 @@
     "rendererSdk": "commentary-tracker-v1 host broker only; no API credentials, Decision or direct Git write",
     "events": "ordered durable outbox; authorized opaque cursor pages, 10-second waits and bounded SSE batches; additive signed webhook wakeups"
   },
-  "digest": "40e79c6b37942337eeb9458e0afade42498de0803289fb0e63d8ddea3021a628",
+  "digest": "b21477843ad090045adebe91848ee554b4ed4411e2f681dca4de6f57a42fac50",
   "fixtures": {
     "contractVersion": "1",
     "requests": [
