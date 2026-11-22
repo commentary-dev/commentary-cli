@@ -99,6 +99,7 @@ it("keeps attributed reports and independent observations in separate release ev
   const fetchImpl = vi.fn<typeof fetch>();
   const invoke = async (args: string[], body?: unknown) => {
     let output = "";
+    let errors = "";
     const code = await runCli(
       [
         "--token",
@@ -112,11 +113,13 @@ it("keeps attributed reports and independent observations in separate release ev
       {
         stdin: Readable.from([JSON.stringify(body ?? {})]),
         stdout: { write: (chunk: string) => void (output += chunk) },
-        stderr: { write() {} },
+        stderr: { write: (chunk: string) => void (errors += chunk) },
         fetchImpl,
       },
     );
-    return { code, data: output ? JSON.parse(output).data : undefined };
+    return errors
+      ? { code, error: JSON.parse(errors).error }
+      : { code, data: output ? JSON.parse(output).data : undefined };
   };
 
   const reportArgs = [
@@ -135,8 +138,14 @@ it("keeps attributed reports and independent observations in separate release ev
     "--idempotency-key",
     "observe-1",
   ];
-  expect((await invoke(observeArgs, { ...requested, state: "success" })).code).toBe(8);
-  expect((await invoke(reportArgs.slice(0, -2), reported)).code).toBe(1);
+  expect(await invoke(observeArgs, { ...requested, state: "success" })).toMatchObject({
+    code: 8,
+    error: { code: "validation_failed" },
+  });
+  expect(await invoke(reportArgs.slice(0, -2), reported)).toMatchObject({
+    code: 2,
+    error: { code: "usage_error" },
+  });
   expect(fetchImpl).not.toHaveBeenCalled();
 
   fetchImpl.mockResolvedValueOnce(Response.json({ data: report }));

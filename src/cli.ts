@@ -780,37 +780,31 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
     ) {
       return ExitCode.Ok;
     }
+    const releaseSubcommand = program.commands.find((command) => command.name() === "releases")
+      ?.args[0];
+    const deploymentEvidence =
+      program.args[0] === "releases" &&
+      (releaseSubcommand === "deployment" || releaseSubcommand === "deployments");
+    const domainCommand =
+      deploymentEvidence ||
+      [
+        "changes",
+        "project",
+        "tracker",
+        "package",
+        "review-session",
+        "source-snapshot",
+        "evidence",
+      ].some((command) => argv.includes(command));
+    const structuredError =
+      argv.includes("--json") &&
+      (domainCommand ||
+        ["interaction", "decision", "fulfillment", "inbox", "workspace", "webhook"].some(
+          (command) => argv.includes(command),
+        ));
     if (commanderError.code?.startsWith("commander.")) {
-      if (
-        [
-          "changes",
-          "project",
-          "tracker",
-          "package",
-          "review-session",
-          "source-snapshot",
-          "evidence",
-        ].some((command) => argv.includes(command))
-      )
-        commanderError.exitCode = ExitCode.Usage;
-      if (
-        argv.includes("--json") &&
-        [
-          "interaction",
-          "decision",
-          "fulfillment",
-          "inbox",
-          "workspace",
-          "webhook",
-          "changes",
-          "project",
-          "tracker",
-          "package",
-          "review-session",
-          "source-snapshot",
-          "evidence",
-        ].some((command) => argv.includes(command))
-      ) {
+      if (domainCommand) commanderError.exitCode = ExitCode.Usage;
+      if (structuredError) {
         runtime.stderr.write(
           `${JSON.stringify({ ok: false, error: { code: "usage_error", message: commanderError.message ?? "Invalid command.", exitCode: commanderError.exitCode ?? ExitCode.Usage } })}\n`,
         );
@@ -818,24 +812,7 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
       return commanderError.exitCode ?? ExitCode.Usage;
     }
     if (error instanceof CliError) {
-      if (
-        argv.includes("--json") &&
-        [
-          "interaction",
-          "decision",
-          "fulfillment",
-          "inbox",
-          "workspace",
-          "webhook",
-          "changes",
-          "project",
-          "tracker",
-          "package",
-          "review-session",
-          "source-snapshot",
-          "evidence",
-        ].some((command) => argv.includes(command))
-      ) {
+      if (structuredError) {
         runtime.stderr.write(
           `${JSON.stringify({
             ok: false,
