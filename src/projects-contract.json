@@ -18015,6 +18015,354 @@
         },
         "required": ["data"]
       },
+      "reportReleaseDeploymentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "candidateSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "environment": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["succeeded", "failed", "canceled", "skipped", "unknown"]
+          },
+          "occurredAt": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": ["candidateId", "candidateSha256", "environment", "outcome", "occurredAt"]
+      },
+      "reportReleaseDeploymentOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              "agentId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": ["succeeded", "failed", "canceled", "skipped", "unknown"]
+              },
+              "occurredAt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "recordedAt": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "required": ["id", "agentId", "outcome", "occurredAt", "recordedAt"]
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "observeReleaseDeploymentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "candidateSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "environment": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "deploymentId": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^[1-9][0-9]{0,15}$"
+          },
+          "statusId": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^[1-9][0-9]{0,15}$"
+          }
+        },
+        "required": ["candidateId", "candidateSha256", "environment", "deploymentId", "statusId"]
+      },
+      "observeReleaseDeploymentOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              "provider": {
+                "const": "github"
+              },
+              "deploymentId": {
+                "type": "string",
+                "maxLength": 16,
+                "pattern": "^[1-9][0-9]{0,15}$"
+              },
+              "statusId": {
+                "type": "string",
+                "maxLength": 16,
+                "pattern": "^[1-9][0-9]{0,15}$"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "success",
+                  "failure",
+                  "error",
+                  "inactive",
+                  "pending",
+                  "queued",
+                  "in_progress"
+                ]
+              },
+              "environment": {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "statusAt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "observedAt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "publisherAppId": {
+                "type": "string",
+                "maxLength": 16,
+                "pattern": "^[1-9][0-9]{0,15}$"
+              },
+              "publisherBotId": {
+                "type": "string",
+                "maxLength": 16,
+                "pattern": "^[1-9][0-9]{0,15}$"
+              },
+              "buildReceiptId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              }
+            },
+            "required": [
+              "id",
+              "provider",
+              "deploymentId",
+              "statusId",
+              "state",
+              "environment",
+              "statusAt",
+              "observedAt",
+              "publisherAppId",
+              "publisherBotId",
+              "buildReceiptId"
+            ]
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "getReleaseDeploymentsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "factId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          }
+        },
+        "required": ["candidateId"]
+      },
+      "getReleaseDeploymentsOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "agentId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": ["succeeded", "failed", "canceled", "skipped", "unknown"]
+                    },
+                    "occurredAt": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "recordedAt": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "required": ["id", "agentId", "outcome", "occurredAt", "recordedAt"]
+                },
+                "maxItems": 10,
+                "minItems": 0
+              },
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "provider": {
+                      "const": "github"
+                    },
+                    "deploymentId": {
+                      "type": "string",
+                      "maxLength": 16,
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    "statusId": {
+                      "type": "string",
+                      "maxLength": 16,
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "success",
+                        "failure",
+                        "error",
+                        "inactive",
+                        "pending",
+                        "queued",
+                        "in_progress"
+                      ]
+                    },
+                    "environment": {
+                      "type": "string",
+                      "maxLength": 100,
+                      "minLength": 1
+                    },
+                    "statusAt": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "observedAt": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "publisherAppId": {
+                      "type": "string",
+                      "maxLength": 16,
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    "publisherBotId": {
+                      "type": "string",
+                      "maxLength": 16,
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    "buildReceiptId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "provider",
+                    "deploymentId",
+                    "statusId",
+                    "state",
+                    "environment",
+                    "statusAt",
+                    "observedAt",
+                    "publisherAppId",
+                    "publisherBotId",
+                    "buildReceiptId"
+                  ]
+                },
+                "maxItems": 10,
+                "minItems": 0
+              }
+            },
+            "required": ["reports", "observations"]
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
       "CandidateManifest": {
         "type": "object",
         "additionalProperties": false,
@@ -31373,6 +31721,76 @@
       "outputSchema": "getReleaseCandidateProvenanceOutput"
     },
     {
+      "operationId": "getReleaseDeployments",
+      "action": "deployments",
+      "method": "GET",
+      "path": "/api/v1/release-candidates/{candidateId}/deployments",
+      "family": "commentary_release_assurance",
+      "owner": "CA-014",
+      "status": "implemented",
+      "feature": "assurance.release",
+      "additionalFeatures": [],
+      "scopes": [
+        "commentary.release_assurance.read",
+        "commentary.changes.read",
+        "commentary.source_snapshots.read",
+        "commentary.evidence.read"
+      ],
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "sideEffect": "none",
+      "inputSchema": "getReleaseDeploymentsInput",
+      "outputSchema": "getReleaseDeploymentsOutput"
+    },
+    {
+      "operationId": "reportReleaseDeployment",
+      "action": "reportDeployment",
+      "method": "POST",
+      "path": "/api/v1/release-candidates/{candidateId}/deployments/reports",
+      "family": "commentary_release_assurance",
+      "owner": "CA-014",
+      "status": "implemented",
+      "feature": "assurance.release",
+      "additionalFeatures": [],
+      "scopes": [
+        "commentary.release_assurance.write",
+        "commentary.changes.read",
+        "commentary.source_snapshots.read",
+        "commentary.evidence.read",
+        "commentary.release_assurance.read",
+        "commentary.evidence.write"
+      ],
+      "ifMatch": false,
+      "idempotencyKey": true,
+      "sideEffect": "domain_fact",
+      "inputSchema": "reportReleaseDeploymentInput",
+      "outputSchema": "reportReleaseDeploymentOutput"
+    },
+    {
+      "operationId": "observeReleaseDeployment",
+      "action": "observeDeployment",
+      "method": "POST",
+      "path": "/api/v1/release-candidates/{candidateId}/deployments/observations",
+      "family": "commentary_release_assurance",
+      "owner": "CA-014",
+      "status": "implemented",
+      "feature": "assurance.release",
+      "additionalFeatures": ["project_reviews.advanced_evidence"],
+      "scopes": [
+        "commentary.release_assurance.write",
+        "commentary.changes.read",
+        "commentary.source_snapshots.read",
+        "commentary.evidence.read",
+        "commentary.release_assurance.read",
+        "commentary.evidence.verify"
+      ],
+      "ifMatch": false,
+      "idempotencyKey": true,
+      "sideEffect": "domain_fact",
+      "inputSchema": "observeReleaseDeploymentInput",
+      "outputSchema": "observeReleaseDeploymentOutput"
+    },
+    {
       "operationId": "listReleaseCandidateHistory",
       "action": "history",
       "method": "GET",
@@ -33269,6 +33687,9 @@
       "listReleaseBuildChoices",
       "getReleaseCandidate",
       "getReleaseCandidateProvenance",
+      "getReleaseDeployments",
+      "reportReleaseDeployment",
+      "observeReleaseDeployment",
       "listReleaseCandidateHistory"
     ]
   },
@@ -33280,7 +33701,7 @@
     "rendererSdk": "commentary-tracker-v1 host broker only; no API credentials, Decision or direct Git write",
     "events": "ordered durable outbox; authorized opaque cursor pages, 10-second waits and bounded SSE batches; additive signed webhook wakeups"
   },
-  "digest": "b21477843ad090045adebe91848ee554b4ed4411e2f681dca4de6f57a42fac50",
+  "digest": "82c18a6fb749d8afc0175e479b39f9986fe8e70b1c4d0d20aa3436b59ba844ff",
   "fixtures": {
     "contractVersion": "1",
     "requests": [

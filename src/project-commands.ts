@@ -32,6 +32,8 @@ const names: Record<string, string[]> = {
   source_bind: ["sync", "bind"],
   source_refresh: ["sync", "refresh"],
   proposal_stage: ["proposals", "stage"],
+  reportDeployment: ["deployment", "report"],
+  observeDeployment: ["deployment", "observe"],
   authority_migrate: ["authority", "apply"],
   schemas_list: ["schema", "list"],
 };
@@ -49,9 +51,7 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
       "commentary_release_assurance",
       program
         .command("releases")
-        .description(
-          "Exact release candidates, provenance and history; registration never authorizes deployment.",
-        ),
+        .description("Exact release candidates, provenance, history and deployment evidence."),
     ],
     [
       "commentary_assessments",

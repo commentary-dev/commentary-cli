@@ -1103,12 +1103,32 @@ boundaries require their own recorded evidence; CLI tests do not establish them.
 
 ## Current API parity
 
-The CLI covers the versioned 242-operation Projects catalog through commands and
+The CLI covers the versioned 245-operation Projects catalog through commands and
 local publication workflows. `npm run contracts:check` verifies that the runtime
 catalog and test snapshot agree. Maintainers can compare a supplied canonical
 contract with `npm run contracts:check -- --source <canonical-contract.json>`.
 The normal verification gate also checks that each operation has a reachable
 command or an explicit publication/sync step.
+
+On a server that advertises release deployment evidence, use the exact candidate
+ID, digest and environment. A registered agent with the required scopes can
+record its attributed outcome report or request an independent, read-only lookup
+of an existing GitHub deployment and status. The lookup requires a separately
+configured trusted GitHub publisher and matching candidate evidence.
+
+```sh
+commentary --json releases deployment report candidate-1 --file report.json --idempotency-key report-1
+commentary --json releases deployment observe candidate-1 --file observation.json --idempotency-key observe-1
+commentary --json releases deployments candidate-1
+commentary --json releases deployments candidate-1 --fact-id fact-1
+```
+
+The report file contains `candidateSha256`, `environment`, `outcome` and
+`occurredAt`. The observation file contains `candidateSha256`, `environment`,
+and the existing string `deploymentId` and `statusId`. JSON history returns
+`reports` and `observations` as separate arrays. Consult each command's `--help`
+for its scopes. Human release Decisions and workload authorization use their
+own surfaces.
 
 Use the configured server's capability discovery before calling newer Review
 Profile operations. All Draft round commands take the immutable Draft revision
