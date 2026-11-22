@@ -2,6 +2,113 @@ import { describe, expect, it, vi } from "vitest";
 import { CommentaryApiClient } from "../src/api-client.js";
 
 describe("CommentaryApiClient", () => {
+  it("sends exact source anchors to the matching native discussion endpoint", async () => {
+    const calls: { url: URL; body: unknown }[] = [];
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({
+        url: new URL(String(url)),
+        body: init?.body ? JSON.parse(String(init.body)) : null,
+      });
+      return Response.json({ ok: true });
+    });
+    const client = new CommentaryApiClient({
+      baseUrl: "https://commentary.test",
+      token: "token",
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    const codeRange = {
+      path: "src/before.ts",
+      revision: "a".repeat(40),
+      sha256: "b".repeat(64),
+      side: "before",
+      start: 2,
+      end: 4,
+    };
+    const input = {
+      filePath: "src/after.ts",
+      codeRange,
+      bodyMarkdown: "Please retain this check.",
+      requestDecision: true,
+    };
+    const providerReview = {
+      kind: "pr",
+      provider: "github",
+      owner: "team-1",
+      repo: "repo-1",
+      prNumber: 2,
+    } as const;
+    const draftReview = { kind: "draft", id: "draft_1" } as const;
+    await client.createCodeComment(providerReview, input);
+    await client.createCodeComment(draftReview, input);
+    await client.listCodeComments(providerReview, input.filePath);
+    expect(calls[0]?.url.pathname).toBe("/api/v1/review/comments");
+    expect(calls[0]?.body).toMatchObject({
+      anchorMetadata: { codeRange },
+      sourceLineStart: 2,
+      sourceLineEnd: 4,
+      requestDecision: true,
+    });
+    expect(calls[1]?.url.pathname).toBe("/api/v1/draft-reviews/draft_1/comments");
+    expect(calls[1]?.body).toMatchObject({ codeRange });
+    expect(calls[2]?.url.searchParams.get("file")).toBe(input.filePath);
+  });
+
+  it.each([
+    [0, 1],
+    [-1, 1],
+    [5, 4],
+    [1, 101],
+    [1.5, 3],
+  ])("rejects invalid code range %s–%s before HTTP", async (start, end) => {
+    const fetchImpl = vi.fn();
+    const client = new CommentaryApiClient({
+      baseUrl: "https://commentary.test",
+      token: "token",
+      fetchImpl,
+    });
+    await expect(
+      client.createCodeComment(
+        { kind: "branch", provider: "github", owner: "team-1", repo: "repo-1", branchRef: "main" },
+        {
+          filePath: "src/a.ts",
+          bodyMarkdown: "Check this",
+          codeRange: {
+            path: "src/a.ts",
+            revision: "a".repeat(40),
+            sha256: "b".repeat(64),
+            side: "before",
+            start,
+            end,
+          },
+        },
+      ),
+    ).rejects.toThrow(/inclusive range/);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("returns an explicit unsupported result for Azure's external code-comment route", async () => {
+    const fetchImpl = vi.fn();
+    const client = new CommentaryApiClient({
+      baseUrl: "https://commentary.test",
+      token: "token",
+      fetchImpl,
+    });
+    await expect(
+      client.listCodeComments(
+        {
+          kind: "pr",
+          provider: "azure_devops",
+          owner: "team-1",
+          projectName: "project",
+          repo: "repo-1",
+          prNumber: 2,
+        },
+        "a.ts",
+      ),
+    ).rejects.toThrow(/GitHub/);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("creates draft reviews with the expected HTTP shape", async () => {
     const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       expect(String(_url)).toBe("https://commentary.test/api/v1/draft-reviews");

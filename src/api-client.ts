@@ -309,6 +309,86 @@ export class CommentaryApiClient {
     });
   }
 
+  async listCodeComments(review: ReviewRef, filePath: string) {
+    if ("id" in review) {
+      if (review.kind !== "draft")
+        throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+      const query = new URLSearchParams({ filePath });
+      return this.request<Record<string, unknown>>(
+        `/api/v1/draft-reviews/${encodeURIComponent(review.id)}/comments?${query}`,
+      );
+    }
+    if (review.provider !== "github")
+      throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+    const query = new URLSearchParams({
+      owner: review.owner,
+      repo: review.repo,
+      file: filePath,
+      ...(review.kind === "pr" ? { pr: String(review.prNumber) } : { branch: review.branchRef }),
+    });
+    return this.request<Record<string, unknown>>(`/api/v1/review/comments?${query}`);
+  }
+
+  async createCodeComment(review: ReviewRef, input: Record<string, unknown>) {
+    const range = input.codeRange as Record<string, unknown> | undefined;
+    if (
+      !range ||
+      typeof input.filePath !== "string" ||
+      !input.filePath ||
+      typeof range.path !== "string" ||
+      !range.path ||
+      range.path.length > 1024 ||
+      range.path.includes("\\") ||
+      Array.from(range.path).some((character) => character.charCodeAt(0) < 32) ||
+      range.path.split("/").some((segment) => !segment || segment === "." || segment === "..") ||
+      typeof range.sha256 !== "string" ||
+      !/^[a-f0-9]{64}$/u.test(range.sha256) ||
+      typeof range.revision !== "string" ||
+      !/^[a-zA-Z0-9_-]{1,128}$/u.test(range.revision) ||
+      typeof range.start !== "number" ||
+      typeof range.end !== "number" ||
+      !Number.isSafeInteger(range.start) ||
+      !Number.isSafeInteger(range.end) ||
+      range.start < 1 ||
+      range.end < range.start ||
+      range.end - range.start >= 100 ||
+      (range.side !== "before" && range.side !== "after")
+    ) {
+      throw new CliError(
+        "Provide an exact source path, revision, SHA-256, side and inclusive range of 1–100 lines starting at line 1 or later.",
+        ExitCode.Usage,
+      );
+    }
+    const body = {
+      filePath: input.filePath,
+      bodyMarkdown: input.bodyMarkdown,
+      poll: input.poll,
+      requestDecision: input.requestDecision,
+      nodeType: "code_line",
+      blockId: `code:${range.revision}:${range.side}:${range.start}:${range.end}`,
+      sourceLineStart: range.start,
+      sourceLineEnd: range.end,
+    };
+    if ("id" in review) {
+      if (review.kind !== "draft")
+        throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+      return this.request<Record<string, unknown>>(
+        `/api/v1/draft-reviews/${encodeURIComponent(review.id)}/comments`,
+        { method: "POST", body: { ...body, codeRange: range } },
+      );
+    }
+    if (review.provider !== "github")
+      throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+    return this.request<Record<string, unknown>>("/api/v1/review/comments", {
+      method: "POST",
+      body: {
+        ...review,
+        ...body,
+        anchorMetadata: { artifactKind: "source_code", codeRange: range },
+      },
+    });
+  }
+
   async getReviewSettings(review: ReviewRef) {
     return this.request<Record<string, unknown>>(
       `/api/v1/review/settings?review=${encodeURIComponent(JSON.stringify(review))}`,

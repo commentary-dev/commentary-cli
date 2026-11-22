@@ -5,10 +5,44 @@ import type { DraftContentType, RequestedContentType } from "./types.js";
 const MARKDOWN_EXTENSIONS = new Set([".md", ".markdown", ".mdx"]);
 const HTML_EXTENSIONS = new Set([".html", ".htm"]);
 const PLAIN_EXTENSIONS = new Set([".txt"]);
+export const SOURCE_EXTENSIONS = new Set([
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".cs",
+  ".py",
+  ".json",
+  ".yaml",
+  ".yml",
+  ".rs",
+  ".go",
+  ".java",
+  ".kt",
+  ".rb",
+  ".php",
+  ".sh",
+  ".ps1",
+  ".sql",
+  ".css",
+  ".scss",
+  ".toml",
+  ".ini",
+  ".xml",
+  ".c",
+  ".h",
+  ".cpp",
+  ".hpp",
+  ".swift",
+  ".proto",
+]);
 const SUPPORTED_EXTENSIONS = new Set([
   ...MARKDOWN_EXTENSIONS,
   ...HTML_EXTENSIONS,
   ...PLAIN_EXTENSIONS,
+  ...SOURCE_EXTENSIONS,
 ]);
 
 export function normalizeSlashes(value: string) {
@@ -57,6 +91,8 @@ export function isLikelyHtml(content: string) {
 
 export function contentTypeFromPath(filePath: string): DraftContentType | null {
   const extension = getPathExtension(filePath);
+  if (/\.form\.(?:ya?ml|json)$/iu.test(filePath)) return "markdown";
+  if (SOURCE_EXTENSIONS.has(extension)) return "source_code";
   if (MARKDOWN_EXTENSIONS.has(extension)) {
     return "markdown";
   }
@@ -76,7 +112,7 @@ export function detectContentType(input: {
 }): DraftContentType {
   const requested = input.requested ?? "auto";
   if (requested !== "auto") {
-    if (!["markdown", "html", "plain_text"].includes(requested)) {
+    if (!["markdown", "html", "plain_text", "source_code"].includes(requested)) {
       throw new CliError("Choose a supported draft content type.", ExitCode.Usage);
     }
     return requested;

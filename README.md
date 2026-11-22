@@ -683,6 +683,10 @@ For unattended listeners, use `commentary comments --watch --jsonl`. Stop a runn
 
 ## Review collaboration
 
+Review a mixed Draft by naming its files, for example `commentary review README.md src/limits.ts`. Use `--content-type source_code` when collecting a source directory. Ordinary directory review keeps its existing document include patterns.
+
+`commentary collaboration code-comments --file target.json` lists native threads on an exact Draft, GitHub PR or GitHub branch file. `code-comment` accepts the same `review` and `filePath` plus a `bodyMarkdown` and `codeRange`. The range requires the exact source `path`, immutable `revision`, lowercase source `sha256`, `before` or `after` side, and inclusive one-based `start` and `end` (up to 100 lines). For a renamed PR file, use its current name for `filePath` and its historical name for a before-side `codeRange.path`. GitHub external code-comment writes follow the existing review submission behavior.
+
 New reviews default Polls and Consensus off. Use `commentary review ./docs --polls --consensus` to enable both at creation. Existing reviews use shared collaboration operations with JSON payloads:
 
 `commentary collaboration settings --file review.json --json` reads settings for a typed `review` reference. `configure` accepts `review`, `collaboration`, `expectedVersion` and a stable `operationKey`. `decision` reads a thread; `decide` accepts the shared decision mutation, including `record_application` with an exact `resultingRevision`. `polls` and `poll` read and mutate polls. `gate` requires `review` and `revision`.

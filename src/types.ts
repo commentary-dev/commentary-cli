@@ -1,4 +1,4 @@
-export type DraftContentType = "markdown" | "html" | "plain_text";
+export type DraftContentType = "markdown" | "html" | "plain_text" | "source_code";
 export type RequestedContentType = DraftContentType | "auto";
 export type JsonObject = Record<string, unknown>;
 export type InteractionState =
@@ -408,6 +408,12 @@ export type ReviewRef =
       branchRef: string;
     };
 export type ReviewCollaboration = {
+  reading?: {
+    fileScope?: "auto" | "documents" | "all";
+    revisionView?: "auto" | "document" | "changes";
+    formPreview?: "auto" | "preview" | "on_demand";
+    syncCodeComments?: boolean;
+  };
   polls?: boolean;
   consensus?: { enabled?: boolean; rule?: ReviewConsensusRule; gate?: JsonObject };
 };

@@ -311,7 +311,7 @@ export function buildProgram(runtime: CommandRuntime) {
 
     .addOption(
       new Option("--content-type <type>", "Content type")
-        .choices(["auto", "markdown", "html", "plain_text"])
+        .choices(["auto", "markdown", "html", "plain_text", "source_code"])
         .default("auto"),
     )
     .option("--watch", "Keep running and upload a new revision whenever tracked files change.")
@@ -419,7 +419,7 @@ export function buildProgram(runtime: CommandRuntime) {
     .option("--message <summary>", "Revision summary shown in Commentary.")
     .addOption(
       new Option("--content-type <type>", "Content type")
-        .choices(["auto", "markdown", "html", "plain_text"])
+        .choices(["auto", "markdown", "html", "plain_text", "source_code"])
         .default("auto"),
     )
     .option(
