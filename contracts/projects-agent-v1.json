@@ -23355,6 +23355,27 @@
                   }
                 },
                 "required": ["kind", "id", "ownerId"]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "stakeholder_group"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[^\\s]+$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                  }
+                },
+                "required": ["kind", "workspaceId", "id"]
               }
             ]
           },
@@ -23548,6 +23569,27 @@
                   }
                 },
                 "required": ["kind", "id", "ownerId"]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "stakeholder_group"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[^\\s]+$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                  }
+                },
+                "required": ["kind", "workspaceId", "id"]
               }
             ]
           },
@@ -23611,6 +23653,27 @@
                   }
                 },
                 "required": ["kind", "id", "ownerId"]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "stakeholder_group"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[^\\s]+$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                  }
+                },
+                "required": ["kind", "workspaceId", "id"]
               }
             ]
           },
@@ -24278,6 +24341,27 @@
                   }
                 },
                 "required": ["kind", "id", "ownerId"]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "stakeholder_group"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[^\\s]+$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                  }
+                },
+                "required": ["kind", "workspaceId", "id"]
               }
             ]
           },
@@ -24450,6 +24534,27 @@
                   }
                 },
                 "required": ["kind", "id", "ownerId"]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "stakeholder_group"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[^\\s]+$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                  }
+                },
+                "required": ["kind", "workspaceId", "id"]
               }
             ]
           },
@@ -24507,6 +24612,80 @@
               "scopeLabel": {
                 "type": "string",
                 "maxLength": 2000
+              }
+            },
+            "required": ["items", "nextCursor"]
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "listReviewProfileGroupsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "required": ["workspaceId"]
+      },
+      "listReviewProfileGroupsOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  },
+                  "required": ["id", "name"]
+                },
+                "maxItems": 100,
+                "minItems": 0
+              },
+              "nextCursor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": ["items", "nextCursor"]
@@ -24896,6 +25075,27 @@
                   }
                 },
                 "required": ["kind", "id", "ownerId"]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "stakeholder_group"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[^\\s]+$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                  }
+                },
+                "required": ["kind", "workspaceId", "id"]
               }
             ]
           },
@@ -25929,6 +26129,32 @@
         },
         "required": ["profileVersionId", "name", "preparationId", "mandatory", "state"]
       },
+      "PreparationReviewerSuggestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["matched", "missing", "review_policy", "historical"]
+          },
+          "reviewerLabels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "maxItems": 100,
+            "minItems": 0
+          }
+        },
+        "required": ["profileVersionId", "state"]
+      },
       "Preparation": {
         "type": "object",
         "additionalProperties": false,
@@ -26114,6 +26340,14 @@
             },
             "maxItems": 100,
             "minItems": 0
+          },
+          "reviewerSuggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/PreparationReviewerSuggestion"
+            },
+            "maxItems": 100,
+            "minItems": 0
           }
         },
         "required": [
@@ -26246,6 +26480,58 @@
         "properties": {
           "data": {
             "$ref": "#/$defs/Preparation"
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
+      "requestPreparationProfileFeedbackInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "preparationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "profileVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          }
+        },
+        "required": ["changeId", "preparationId", "profileVersionId"]
+      },
+      "requestPreparationProfileFeedbackOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "interactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              "state": {
+                "type": "string",
+                "enum": ["draft", "active"]
+              }
+            },
+            "required": ["interactionId", "state"]
           },
           "idempotencyReplayed": {
             "type": "boolean"
@@ -32404,6 +32690,23 @@
       "sideEffect": "none"
     },
     {
+      "operationId": "listReviewProfileGroups",
+      "action": "expectations_groups",
+      "family": "commentary_changes",
+      "method": "GET",
+      "path": "/api/v1/review-profiles/groups",
+      "scopes": ["commentary.review_profiles.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "listReviewProfileGroupsInput",
+      "outputSchema": "listReviewProfileGroupsOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
       "operationId": "getReviewProfile",
       "action": "expectations_get",
       "family": "commentary_changes",
@@ -32839,6 +33142,39 @@
       ],
       "inputSchema": "getChangePreparationInput",
       "outputSchema": "getChangePreparationOutput"
+    },
+    {
+      "operationId": "requestPreparationProfileFeedback",
+      "action": "preparation_feedback",
+      "method": "POST",
+      "path": "/api/v1/changes/{changeId}/preparations/{preparationId}/feedback",
+      "ifMatch": true,
+      "idempotencyKey": true,
+      "sideEffect": "domain_fact",
+      "family": "commentary_changes",
+      "owner": "CA-005",
+      "status": "implemented",
+      "feature": "changes.basic",
+      "additionalFeatures": [
+        "assurance.expectations",
+        "assurance.assessments",
+        "projects.evidence.basic",
+        "review.source_explorer",
+        "review_packages.basic",
+        "project_reviews.basic",
+        "interactions.basic"
+      ],
+      "scopes": [
+        "commentary.changes.write",
+        "commentary.changes.read",
+        "commentary.review_profiles.read",
+        "commentary.source_snapshots.read",
+        "commentary.evidence.read",
+        "commentary.project_reviews.read",
+        "commentary.interactions.create"
+      ],
+      "inputSchema": "requestPreparationProfileFeedbackInput",
+      "outputSchema": "requestPreparationProfileFeedbackOutput"
     },
     {
       "operationId": "requestAssessment",
@@ -33568,6 +33904,7 @@
     "expectations": [
       "createReviewProfile",
       "listReviewProfiles",
+      "listReviewProfileGroups",
       "getReviewProfile",
       "getReviewProfileVersion",
       "updateReviewProfile",
@@ -33589,7 +33926,11 @@
       "previewDraftRoundProfile",
       "applyDraftRoundProfile"
     ],
-    "preparation": ["prepareChangeReview", "getChangePreparation"],
+    "preparation": [
+      "prepareChangeReview",
+      "getChangePreparation",
+      "requestPreparationProfileFeedback"
+    ],
     "evidence": [
       "attachProjectEvidence",
       "createProjectRequirement",
@@ -33701,7 +34042,7 @@
     "rendererSdk": "commentary-tracker-v1 host broker only; no API credentials, Decision or direct Git write",
     "events": "ordered durable outbox; authorized opaque cursor pages, 10-second waits and bounded SSE batches; additive signed webhook wakeups"
   },
-  "digest": "82c18a6fb749d8afc0175e479b39f9986fe8e70b1c4d0d20aa3436b59ba844ff",
+  "digest": "06bde6be83bf47fdcde2a276c5cf18ad77dc28d291def6ca900e2115d80735c4",
   "fixtures": {
     "contractVersion": "1",
     "requests": [

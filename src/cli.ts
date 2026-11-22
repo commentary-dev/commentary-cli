@@ -785,8 +785,12 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
     const deploymentEvidence =
       program.args[0] === "releases" &&
       (releaseSubcommand === "deployment" || releaseSubcommand === "deployments");
+    const stakeholderGroups =
+      program.args[0] === "expectations" &&
+      program.commands.find((command) => command.name() === "expectations")?.args[0] === "groups";
     const domainCommand =
       deploymentEvidence ||
+      stakeholderGroups ||
       [
         "changes",
         "project",

@@ -1103,12 +1103,31 @@ boundaries require their own recorded evidence; CLI tests do not establish them.
 
 ## Current API parity
 
-The CLI covers the versioned 245-operation Projects catalog through commands and
+The CLI covers the versioned 247-operation Projects catalog through commands and
 local publication workflows. `npm run contracts:check` verifies that the runtime
 catalog and test snapshot agree. Maintainers can compare a supplied canonical
 contract with `npm run contracts:check -- --source <canonical-contract.json>`.
 The normal verification gate also checks that each operation has a reachable
 command or an explicit publication/sync step.
+
+On a compatible server, discover stakeholder group catalogs the current
+credential can read. Discover the applicable published Profiles for the exact
+Change checkpoint separately. A stakeholder group contributes through current
+participation on that Change. Unrelated catalogs and drafts retain their own
+access checks.
+
+```sh
+commentary --json --workspace workspace-1 expectations groups --search Security
+commentary --json --workspace workspace-1 expectations effective --change change-1 --revision-id revision-1
+commentary --json --workspace workspace-1 changes preparation get --change change-1 preparation-1
+```
+
+Preparation can return live `reviewerSuggestions` keyed by published Profile
+version. Agent output includes the resolution state. To request advisory feedback
+from the matched reviewers, use `changes preparation feedback --change change-1
+preparation-1 --file selection.json --etag "$ETAG" --idempotency-key feedback-1`.
+The file contains `profileVersionId` from that preparation. The response is an
+answer-only Interaction. Formal assessments and approvals have their own flow.
 
 On a server that advertises release deployment evidence, use the exact candidate
 ID, digest and environment. A registered agent with the required scopes can

@@ -87,6 +87,44 @@ describe("PROJECTAGENT-001 current CLI operation coverage", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("reads authorized stakeholder group choices within the explicit workspace", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+      const request = new URL(String(url));
+      expect(request.pathname).toBe("/api/v1/review-profiles/groups");
+      expect(Object.fromEntries(request.searchParams)).toEqual({
+        workspaceId: "workspace-1",
+        search: "Security",
+        limit: "25",
+      });
+      expect(init?.method).toBe("GET");
+      expect(new Headers(init?.headers).get("x-commentary-workspace-id")).toBe("workspace-1");
+      return Response.json({ data: { items: [], nextCursor: null } });
+    });
+    let output = "";
+    expect(
+      await runCli(
+        [
+          "--token",
+          "test-token",
+          "--workspace",
+          "workspace-1",
+          "--json",
+          "expectations",
+          "groups",
+          "--search",
+          "Security",
+        ],
+        {
+          ...runtime,
+          fetchImpl,
+          stdout: { write: (chunk: string) => void (output += chunk) },
+        },
+      ),
+    ).toBe(0);
+    expect(JSON.parse(output).data).toEqual({ items: [], nextCursor: null });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("compares exact guide revisions with a typed bounded offset", async () => {
     const fetchImpl = vi.fn(async (url: string | URL | Request) => {
       const request = new URL(String(url));
