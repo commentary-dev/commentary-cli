@@ -1112,8 +1112,9 @@ command or an explicit publication/sync step.
 
 Use the configured server's capability discovery before calling newer Review
 Profile operations. All Draft round commands take the immutable Draft revision
-ID. Read the chosen Profile version and keep the returned ETag and preview digest
-when applying an advisory Profile. A prior round keeps its selected version.
+ID. Use the ETag from `expectations round get` and the digest from
+`expectations round preview` when applying an advisory Profile. A prior round
+keeps its selected version.
 
 ```sh
 commentary --json --workspace workspace-1 expectations round catalog draft-1 revision-1
