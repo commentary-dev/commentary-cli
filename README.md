@@ -1155,6 +1155,25 @@ ID. Use the ETag from `expectations round get` and the digest from
 `expectations round preview` when applying an advisory Profile. A prior round
 keeps its selected version.
 
+For servers advertising `planChangeExpectations`, get the requirements and
+requested checklist before implementation. Declare the intended repository
+IDs, paths and any known classification. Use explicit coverage flags to mark
+where information is incomplete.
+
+```sh
+commentary --json --workspace workspace-1 expectations plan --file intended-work.json
+commentary --json --workspace workspace-1 expectations effective --change change-1 --revision-id revision-1
+commentary --json --workspace workspace-1 changes prepare --change change-1 --file preparation.json --etag "$ETAG" --idempotency-key prepare-1
+```
+
+The plan is read-only. Reread the exact published checkpoint and save its
+expectation snapshot before preparation. The preparation file carries
+`revisionId`, `snapshotId`, and any submitted exact targets.
+`checklistBindings` can associate a requested material or question with one of
+those targets, using its published `profileVersionId`, `kind` and zero-based
+`index`. A supplied artifact retains its own authority. Evidence verification
+and human acceptance remain separate.
+
 ```sh
 commentary --json --workspace workspace-1 expectations round catalog draft-1 revision-1
 commentary --json --workspace workspace-1 expectations round get draft-1 revision-1

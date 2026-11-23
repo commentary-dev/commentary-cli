@@ -5469,6 +5469,31 @@
                     "type": "object",
                     "properties": {
                       "kind": {
+                        "const": "change_source"
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "changeRevision": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "repositoryId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      }
+                    },
+                    "required": ["kind", "id", "changeRevision", "repositoryId"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
                         "const": "change"
                       },
                       "id": {
@@ -5951,6 +5976,31 @@
                     "type": "object",
                     "properties": {
                       "kind": {
+                        "const": "change_source"
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "changeRevision": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "repositoryId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      }
+                    },
+                    "required": ["kind", "id", "changeRevision", "repositoryId"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
                         "const": "change"
                       },
                       "id": {
@@ -6280,6 +6330,57 @@
           "componentId": {
             "type": "string",
             "maxLength": 200
+          },
+          "checkpoint": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "changeId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              "revisionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\s]+$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": ["changeId", "revisionId", "sha256"]
+          },
+          "comparisonSide": {
+            "type": "string",
+            "enum": ["before", "after"]
+          },
+          "rendered": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["markdown_passage", "html_element", "visual_region"]
+              },
+              "blockId": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "nodeType": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "visualTarget": {
+                "type": "object",
+                "maxProperties": 100,
+                "additionalProperties": true
+              }
+            },
+            "required": ["kind", "blockId", "nodeType"]
           }
         },
         "required": [
@@ -6437,6 +6538,31 @@
             "properties": {
               "review": {
                 "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "change_source"
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "changeRevision": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "repositoryId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      }
+                    },
+                    "required": ["kind", "id", "changeRevision", "repositoryId"],
+                    "additionalProperties": false
+                  },
                   {
                     "type": "object",
                     "properties": {
@@ -23242,7 +23368,16 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                      "enum": [
+                        "explicit",
+                        "path_glob",
+                        "repository",
+                        "component",
+                        "technology",
+                        "risk_category",
+                        "change_classification",
+                        "artifact_type"
+                      ]
                     },
                     "values": {
                       "type": "array",
@@ -23444,7 +23579,16 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                      "enum": [
+                        "explicit",
+                        "path_glob",
+                        "repository",
+                        "component",
+                        "technology",
+                        "risk_category",
+                        "change_classification",
+                        "artifact_type"
+                      ]
                     },
                     "values": {
                       "type": "array",
@@ -23686,6 +23830,12 @@
             "maxItems": 10,
             "minItems": 1
           },
+          "plannedRepositoryId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
           "state": {
             "type": "string",
             "enum": ["applicable", "not_applicable", "unknown"]
@@ -23698,7 +23848,16 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                  "enum": [
+                    "explicit",
+                    "path_glob",
+                    "repository",
+                    "component",
+                    "technology",
+                    "risk_category",
+                    "change_classification",
+                    "artifact_type"
+                  ]
                 },
                 "state": {
                   "type": "string",
@@ -23736,7 +23895,16 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                  "enum": [
+                    "explicit",
+                    "path_glob",
+                    "repository",
+                    "component",
+                    "technology",
+                    "risk_category",
+                    "change_classification",
+                    "artifact_type"
+                  ]
                 },
                 "state": {
                   "type": "string",
@@ -23778,7 +23946,16 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                  "enum": [
+                    "explicit",
+                    "path_glob",
+                    "repository",
+                    "component",
+                    "technology",
+                    "risk_category",
+                    "change_classification",
+                    "artifact_type"
+                  ]
                 },
                 "state": {
                   "type": "string",
@@ -24098,6 +24275,45 @@
               "technologiesComplete": {
                 "type": "boolean"
               },
+              "riskCategories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "riskCategoriesComplete": {
+                "type": "boolean"
+              },
+              "changeClassifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "changeClassificationsComplete": {
+                "type": "boolean"
+              },
+              "artifactTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "artifactTypesComplete": {
+                "type": "boolean"
+              },
               "paths": {
                 "type": "array",
                 "items": {
@@ -24169,6 +24385,9 @@
             },
             "maxItems": 168,
             "minItems": 0
+          },
+          "checklist": {
+            "$ref": "#/$defs/PreparationChecklist"
           }
         },
         "required": [
@@ -24181,6 +24400,272 @@
           "sha256",
           "requirements",
           "evaluatorVersion"
+        ]
+      },
+      "PlannedExpectationPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "planned"
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["workspace", "project", "change_set", "organization"]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    }
+                  },
+                  "required": ["kind", "id"]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": ["repository"]
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    }
+                  },
+                  "required": ["kind", "id", "ownerId"]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "stakeholder_group"
+                    },
+                    "workspaceId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "id": {
+                      "type": "string",
+                      "maxLength": 80,
+                      "minLength": 1
+                    }
+                  },
+                  "required": ["kind", "workspaceId", "id"]
+                }
+              ]
+            },
+            "maxItems": 220,
+            "minItems": 0
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "repositories",
+                    "paths",
+                    "components",
+                    "technologies",
+                    "risk_categories",
+                    "change_classifications",
+                    "artifact_types"
+                  ]
+                },
+                "coverage": {
+                  "type": "string",
+                  "enum": ["complete", "incomplete", "undeclared"]
+                }
+              },
+              "required": ["kind", "coverage"]
+            },
+            "maxItems": 7,
+            "minItems": 0
+          },
+          "signals": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "technologies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "componentsComplete": {
+                "type": "boolean"
+              },
+              "technologiesComplete": {
+                "type": "boolean"
+              },
+              "riskCategories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "riskCategoriesComplete": {
+                "type": "boolean"
+              },
+              "changeClassifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "changeClassificationsComplete": {
+                "type": "boolean"
+              },
+              "artifactTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "artifactTypesComplete": {
+                "type": "boolean"
+              },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                "maxItems": 1000,
+                "minItems": 0
+              },
+              "pathsComplete": {
+                "type": "boolean"
+              },
+              "repositories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[^\\s]+$"
+                },
+                "maxItems": 10,
+                "minItems": 0
+              },
+              "repositoriesComplete": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "components",
+              "technologies",
+              "componentsComplete",
+              "technologiesComplete",
+              "paths",
+              "pathsComplete",
+              "repositories",
+              "repositoriesComplete"
+            ]
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/ExpectationMatch"
+            },
+            "maxItems": 100,
+            "minItems": 0
+          },
+          "assurance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/AssuranceExplanation"
+            },
+            "maxItems": 168,
+            "minItems": 0
+          },
+          "checklist": {
+            "$ref": "#/$defs/PreparationChecklist"
+          },
+          "next": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "publishCheckpoint": {
+                "const": "publishChangeRevision"
+              },
+              "evaluateCheckpoint": {
+                "const": "getChangeExpectations"
+              }
+            },
+            "required": ["publishCheckpoint", "evaluateCheckpoint"]
+          }
+        },
+        "required": [
+          "kind",
+          "workspaceId",
+          "scopes",
+          "inputs",
+          "signals",
+          "matches",
+          "assurance",
+          "next"
         ]
       },
       "ExpectationHistory": {
@@ -24282,6 +24767,45 @@
                 "type": "boolean"
               },
               "technologiesComplete": {
+                "type": "boolean"
+              },
+              "riskCategories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "riskCategoriesComplete": {
+                "type": "boolean"
+              },
+              "changeClassifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "changeClassificationsComplete": {
+                "type": "boolean"
+              },
+              "artifactTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "artifactTypesComplete": {
                 "type": "boolean"
               }
             },
@@ -24421,7 +24945,16 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                      "enum": [
+                        "explicit",
+                        "path_glob",
+                        "repository",
+                        "component",
+                        "technology",
+                        "risk_category",
+                        "change_classification",
+                        "artifact_type"
+                      ]
                     },
                     "values": {
                       "type": "array",
@@ -24820,7 +25353,16 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "enum": ["explicit", "path_glob", "repository", "component", "technology"]
+                      "enum": [
+                        "explicit",
+                        "path_glob",
+                        "repository",
+                        "component",
+                        "technology",
+                        "risk_category",
+                        "change_classification",
+                        "artifact_type"
+                      ]
                     },
                     "values": {
                       "type": "array",
@@ -25192,6 +25734,161 @@
         },
         "required": ["data"]
       },
+      "planChangeExpectationsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^\\s]+$"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1024,
+              "minLength": 1
+            },
+            "maxItems": 100,
+            "minItems": 0
+          },
+          "pathsComplete": {
+            "type": "boolean"
+          },
+          "repositoriesComplete": {
+            "type": "boolean"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "repositoryId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[^\\s]+$"
+                },
+                "paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "minLength": 1
+                  },
+                  "maxItems": 100,
+                  "minItems": 0
+                },
+                "pathsComplete": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["repositoryId"]
+            },
+            "maxItems": 8,
+            "minItems": 0
+          },
+          "classification": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "technologies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "componentsComplete": {
+                "type": "boolean"
+              },
+              "technologiesComplete": {
+                "type": "boolean"
+              },
+              "riskCategories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "riskCategoriesComplete": {
+                "type": "boolean"
+              },
+              "changeClassifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "changeClassificationsComplete": {
+                "type": "boolean"
+              },
+              "artifactTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "artifactTypesComplete": {
+                "type": "boolean"
+              }
+            },
+            "required": []
+          }
+        },
+        "required": ["workspaceId"]
+      },
+      "planChangeExpectationsOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/PlannedExpectationPreview"
+          },
+          "idempotencyReplayed": {
+            "type": "boolean"
+          }
+        },
+        "required": ["data"]
+      },
       "testChangeExpectationsInput": {
         "type": "object",
         "additionalProperties": false,
@@ -25240,6 +25937,45 @@
                 "type": "boolean"
               },
               "technologiesComplete": {
+                "type": "boolean"
+              },
+              "riskCategories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "riskCategoriesComplete": {
+                "type": "boolean"
+              },
+              "changeClassifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "changeClassificationsComplete": {
+                "type": "boolean"
+              },
+              "artifactTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "artifactTypesComplete": {
                 "type": "boolean"
               }
             },
@@ -25512,6 +26248,45 @@
                 "type": "boolean"
               },
               "technologiesComplete": {
+                "type": "boolean"
+              },
+              "riskCategories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "riskCategoriesComplete": {
+                "type": "boolean"
+              },
+              "changeClassifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "changeClassificationsComplete": {
+                "type": "boolean"
+              },
+              "artifactTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "artifactTypesComplete": {
                 "type": "boolean"
               }
             },
@@ -26022,6 +26797,43 @@
             "minLength": 1,
             "maxLength": 512,
             "pattern": "^[^\\s]+$"
+          },
+          "checklistBindings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "request": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "profileVersionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["material", "question"]
+                    }
+                  },
+                  "required": ["profileVersionId", "index", "kind"]
+                },
+                "target": {
+                  "$ref": "#/$defs/ExactTarget"
+                }
+              },
+              "required": ["request", "target"]
+            },
+            "maxItems": 40,
+            "minItems": 0
           }
         },
         "required": [
@@ -26154,6 +26966,71 @@
           }
         },
         "required": ["profileVersionId", "state"]
+      },
+      "PreparationChecklist": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "request": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "profileVersionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["material", "question", "evidence"]
+                    }
+                  },
+                  "required": ["profileVersionId", "index", "kind"]
+                },
+                "perspective": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                "applicability": {
+                  "type": "string",
+                  "enum": ["applicable", "unknown"]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["requested", "missing", "open", "supplied"]
+                },
+                "suppliedTarget": {
+                  "$ref": "#/$defs/ExactTarget"
+                }
+              },
+              "required": ["request", "perspective", "text", "applicability", "state"]
+            },
+            "maxItems": 100,
+            "minItems": 0
+          },
+          "omitted": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["items", "omitted"]
       },
       "Preparation": {
         "type": "object",
@@ -26348,6 +27225,9 @@
             },
             "maxItems": 100,
             "minItems": 0
+          },
+          "checklist": {
+            "$ref": "#/$defs/PreparationChecklist"
           }
         },
         "required": [
@@ -26432,6 +27312,43 @@
             "minLength": 1,
             "maxLength": 512,
             "pattern": "^[^\\s]+$"
+          },
+          "checklistBindings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "request": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "profileVersionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^[^\\s]+$"
+                    },
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["material", "question"]
+                    }
+                  },
+                  "required": ["profileVersionId", "index", "kind"]
+                },
+                "target": {
+                  "$ref": "#/$defs/ExactTarget"
+                }
+              },
+              "required": ["request", "target"]
+            },
+            "maxItems": 40,
+            "minItems": 0
           }
         },
         "required": ["changeId", "revisionId", "snapshotId"]
@@ -32864,6 +33781,23 @@
       "sideEffect": "none"
     },
     {
+      "operationId": "planChangeExpectations",
+      "action": "expectations_plan",
+      "family": "commentary_changes",
+      "method": "POST",
+      "path": "/api/v1/review-profiles/plan",
+      "scopes": ["commentary.review_profiles.read"],
+      "feature": "assurance.expectations",
+      "additionalFeatures": [],
+      "inputSchema": "planChangeExpectationsInput",
+      "outputSchema": "planChangeExpectationsOutput",
+      "ifMatch": false,
+      "idempotencyKey": false,
+      "status": "implemented",
+      "owner": "CA-004",
+      "sideEffect": "none"
+    },
+    {
       "operationId": "testChangeExpectations",
       "action": "expectations_test",
       "family": "commentary_changes",
@@ -33852,6 +34786,7 @@
     }
   },
   "workflows": {
+    "plan": ["planChangeExpectations"],
     "prepare": [
       "getChangeExpectations",
       "snapshotChangeExpectations",
@@ -33914,6 +34849,7 @@
       "bindReviewProfile",
       "unbindReviewProfile",
       "getChangeExpectations",
+      "planChangeExpectations",
       "testChangeExpectations",
       "snapshotChangeExpectations",
       "getAppliedChangeExpectations",
@@ -34042,7 +34978,7 @@
     "rendererSdk": "commentary-tracker-v1 host broker only; no API credentials, Decision or direct Git write",
     "events": "ordered durable outbox; authorized opaque cursor pages, 10-second waits and bounded SSE batches; additive signed webhook wakeups"
   },
-  "digest": "06bde6be83bf47fdcde2a276c5cf18ad77dc28d291def6ca900e2115d80735c4",
+  "digest": "496ea4a698ca3d84d962956970d18e3f83b2c69d0032eece53d980ee9e055135",
   "fixtures": {
     "contractVersion": "1",
     "requests": [

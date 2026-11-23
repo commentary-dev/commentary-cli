@@ -57,7 +57,7 @@ describe("PROJECTAGENT-001 frozen Projects contracts", () => {
       "review_package",
     ]);
     expect(contract).toEqual(runtimeContract);
-    expect(contract.operations).toHaveLength(247);
+    expect(contract.operations).toHaveLength(248);
     expect(new Set(contract.operations.map((operation) => operation.operationId)).size).toBe(
       contract.operations.length,
     );
