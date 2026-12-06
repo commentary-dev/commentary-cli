@@ -154,12 +154,14 @@ export function addAssuranceCommands(program: Command, runtime: CommandRuntime) 
   const root = program
     .command("assurance")
     .description(
-      "Resumable Changes, Review guides, expectations and release diagnostic workflows. Receipts contain protected context; keep them private.",
+      "Resumable Review and independent assessment workflows. Receipts contain protected context; keep them private.",
     );
   for (const workflow of Object.keys(catalog.workflows)) {
     root
-      .command(workflow === "checkReadiness" ? "check-readiness" : workflow)
-      .description("Run explicit canonical steps; policy and human Decisions stay on the server.")
+      .command(workflow === "assessReview" ? "assess-review" : workflow)
+      .description(
+        "Run exact canonical Review steps. Eligible humans record Decisions in the browser.",
+      )
       .option("--file <path>", "Exact JSON steps, including ETags and retry identities.")
       .option("--stdin", "Read the same plan from standard input.")
       .requiredOption(
@@ -207,24 +209,6 @@ export function addAssuranceCommands(program: Command, runtime: CommandRuntime) 
         });
         const final = result.results.at(-1)!;
         writeAgentResponse(runtime, options, { ...final, body: { data: result } });
-        const data = final.body.data as
-          | {
-              outcome?: string;
-              canComplete?: boolean;
-              currentOutcome?: string;
-              current?: boolean;
-              usable?: boolean;
-            }
-          | undefined;
-        const ready =
-          data?.canComplete === true ||
-          data?.outcome === "allowed" ||
-          (data?.currentOutcome === "allowed" && data.current === true && data.usable === true);
-        if (workflow === "checkReadiness" && !ready)
-          throw new CliError(
-            "Readiness is blocked or indeterminate; no deployment authority was issued.",
-            ExitCode.TerminalNegative,
-          );
       });
   }
 }

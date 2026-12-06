@@ -13,6 +13,7 @@ import {
   isSupportedPath,
   normalizeReviewPath,
   normalizeSlashes,
+  SOURCE_EXTENSIONS,
 } from "./content.js";
 import { CliError, ExitCode } from "./errors.js";
 import { contentHash } from "./hash.js";
@@ -54,7 +55,9 @@ async function readUtf8File(absolutePath: string) {
 async function collectPathEntries(inputPaths: string[], options: CollectOptions) {
   const root = path.resolve(options.root);
   const entries = new Set<string>();
-  const includeExtensions = SUPPORTED_EXTENSIONS.map((extension) => extension.replace(".", ""));
+  const includeExtensions = (
+    options.requestedContentType === "source_code" ? [...SOURCE_EXTENSIONS] : SUPPORTED_EXTENSIONS
+  ).map((extension) => extension.slice(1));
 
   for (const inputPath of inputPaths) {
     const absolute = path.resolve(root, inputPath);
@@ -81,7 +84,7 @@ async function collectPathEntries(inputPaths: string[], options: CollectOptions)
     }
 
     if (stat.isFile()) {
-      if (!isSupportedPath(absolute)) {
+      if (!isSupportedPath(absolute) && options.requestedContentType !== "source_code") {
         throw new CliError(`Unsupported file type: ${inputPath}`, ExitCode.Usage);
       }
       entries.add(absolute);

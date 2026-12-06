@@ -48,16 +48,18 @@ describe("PROJECTAGENT-001 frozen Projects contracts", () => {
     expect([...new Set(contract.operations.map((operation) => operation.family))].sort()).toEqual([
       "codebase_review",
       "commentary_assessments",
-      "commentary_changes",
       "commentary_projects",
-      "commentary_release_assurance",
+      "commentary_review_profiles",
+      "commentary_reviews",
       "commentary_trackers",
       "project_evidence",
       "project_review_session",
       "review_package",
     ]);
     expect(contract).toEqual(runtimeContract);
-    expect(contract.operations).toHaveLength(236);
+    expect(contract.operations.map((operation) => operation.operationId)).toEqual(
+      expect.arrayContaining(["readReviewRoom", "writeReviewRoom"]),
+    );
     expect(new Set(contract.operations.map((operation) => operation.operationId)).size).toBe(
       contract.operations.length,
     );

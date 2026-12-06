@@ -574,3 +574,34 @@ describe("current-policy approval waits", () => {
     expect(await result).toBe(130);
   });
 });
+
+it("reminds on one current Interaction revision with an exact retry key", async () => {
+  const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    expect(new URL(String(url)).pathname).toBe("/api/v1/interactions/ixn%2F1");
+    expect(init?.method).toBe("PATCH");
+    expect(JSON.parse(String(init?.body))).toEqual({ remind: true, revisionId: "rev_1" });
+    const headers = new Headers(init?.headers);
+    expect(headers.get("if-match")).toBe('"ixn:v3"');
+    expect(headers.get("idempotency-key")).toBe("remind-1");
+    return response({ id: "ixn/1" });
+  });
+  expect(
+    await runCli(
+      [
+        ...auth,
+        "--workspace",
+        "ws_1",
+        "interaction",
+        "remind",
+        "ixn/1",
+        "rev_1",
+        "--etag",
+        '"ixn:v3"',
+        "--idempotency-key",
+        "remind-1",
+      ],
+      { cwd, stdout, stderr, fetchImpl: fetchImpl as typeof fetch },
+    ),
+  ).toBe(0);
+  expect(fetchImpl).toHaveBeenCalledOnce();
+});

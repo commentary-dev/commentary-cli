@@ -8,6 +8,12 @@ describe("content detection", () => {
     );
     expect(detectContentType({ filePath: "site/index.html", content: "# Title" })).toBe("html");
     expect(detectContentType({ filePath: "notes.txt", content: "# Title" })).toBe("plain_text");
+    expect(
+      detectContentType({ filePath: "src/check.ts", content: "export const checked = true;" }),
+    ).toBe("source_code");
+    expect(detectContentType({ filePath: "check.form.yml", content: "name: Check" })).toBe(
+      "markdown",
+    );
   });
 
   it("sniffs HTML when extension is unavailable", () => {

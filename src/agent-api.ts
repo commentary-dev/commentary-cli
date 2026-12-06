@@ -1,5 +1,6 @@
 /** Named HTTP v1 operations. Paths are resolved only by the API client. */
 export const AGENT_OPERATIONS = {
+  interactionRemind: ["PATCH", "/interactions/:interactionId"],
   interactionUpdate: ["PATCH", "/interactions/:interactionId"],
   messageList: ["GET", "/interactions/:interactionId/messages"],
   messageSend: ["POST", "/interactions/:interactionId/messages"],

@@ -143,9 +143,11 @@ function register(parent: Command, runtime: CommandRuntime, definition: Definiti
         )
       : definition.operation === "interactionUpdate"
         ? { state: options.state }
-        : definition.operation === "deliveryReplay"
-          ? { confirm: true }
-          : undefined;
+        : definition.operation === "interactionRemind"
+          ? { remind: true, revisionId: params.revisionId }
+          : definition.operation === "deliveryReplay"
+            ? { confirm: true }
+            : undefined;
     const client = await makeClient(runtime, options);
     const destination = definition.secret
       ? await secretDestination(runtime.cwd, options.secretFile!)
@@ -191,6 +193,17 @@ export function addAgentCommands(program: Command, runtime: CommandRuntime) {
     operation: "interactionUpdate",
     description: "Conditionally update a non-decision lifecycle state.",
     arguments: [["<interaction-id>", "interactionId"]],
+    etag: true,
+    retryKey: true,
+  });
+  register(interaction, runtime, {
+    name: "remind",
+    operation: "interactionRemind",
+    description: "Remind the recipient about the current unanswered direct request.",
+    arguments: [
+      ["<interaction-id>", "interactionId"],
+      ["<revision-id>", "revisionId"],
+    ],
     etag: true,
     retryKey: true,
   });
@@ -413,7 +426,8 @@ export function addAgentCommands(program: Command, runtime: CommandRuntime) {
   register(webhooks, runtime, {
     name: "create",
     operation: "webhookCreate",
-    description: "Create a subscription from endpointUrl/eventTypes JSON.",
+    description:
+      "Create a subscription from endpointUrl/eventTypes JSON, with responderAgentId for a Review responder.",
     payload: true,
     retryKey: true,
     secret: true,

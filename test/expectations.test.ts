@@ -40,19 +40,6 @@ describe("ASSURANCE-003 expectations", () => {
     );
     return { code, calls, errors };
   }
-  it("discovers exact effective expectations with the independently selected Change and checkpoint", async () => {
-    const result = await invoke([
-      "effective",
-      "--change",
-      "change-1",
-      "--revision-id",
-      "revision-1",
-    ]);
-    expect(result.code, result.errors).toBe(0);
-    expect(result.calls[0]!.url).toBe(
-      "https://commentary.test/api/v1/changes/change-1/expectations?revisionId=revision-1",
-    );
-  });
   it("lists a typed catalog scope without treating JSON as executable classification", async () => {
     const result = await invoke([
       "list",

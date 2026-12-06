@@ -8,6 +8,39 @@ export function addReviewCollaborationCommands(program: Command, runtime: Comman
   const group = program
     .command("collaboration")
     .description("Read or configure collaboration on any review source.");
+  for (const action of ["code-comments", "code-comment"] as const) {
+    group
+      .command(action)
+      .description(
+        action === "code-comments"
+          ? "List review threads for an exact source path."
+          : "Create a review comment for an exact code range.",
+      )
+      .option(
+        "--file <path>",
+        "Read review, filePath and optional code comment data from a JSON file.",
+      )
+      .option("--stdin", "Read JSON from standard input.")
+      .action(async function (this: Command) {
+        const opts = this.optsWithGlobals<GlobalOptions & { file?: string; stdin?: boolean }>();
+        const body = await readAgentPayload(runtime, opts, 48 * 1024);
+        if (
+          !body.review ||
+          typeof body.review !== "object" ||
+          typeof body.filePath !== "string" ||
+          !body.filePath
+        ) {
+          throw new CliError("Provide review and filePath.", ExitCode.Usage);
+        }
+        const client = await makeClient(runtime, opts);
+        const result =
+          action === "code-comments"
+            ? await client.listCodeComments(body.review as ReviewRef, body.filePath)
+            : await client.createCodeComment(body.review as ReviewRef, body);
+        if (opts.json) writeJson(runtime.stdout, result);
+        else if (!opts.quiet) writeText(runtime.stdout, JSON.stringify(result, null, 2));
+      });
+  }
   for (const action of [
     "settings",
     "configure",

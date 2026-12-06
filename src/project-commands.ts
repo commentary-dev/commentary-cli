@@ -22,8 +22,7 @@ type Options = GlobalOptions & {
   [key: string]: unknown;
 };
 const names: Record<string, string[]> = {
-  applicability: ["applicability", "get"],
-  scheduling: ["scheduling", "get"],
+  launch: ["launch", "get"],
   review_progress_reconcile: ["review", "reconcile"],
   records_patch: ["records", "update"],
   schema_apply: ["schema", "apply"],
@@ -45,24 +44,12 @@ const reserved = new Set([
 export function addProjectCommands(program: Command, runtime: CommandRuntime) {
   const families = new Map([
     [
-      "commentary_release_assurance",
-      program
-        .command("releases")
-        .description(
-          "Exact release candidates, provenance and history; registration never authorizes deployment.",
-        ),
-    ],
-    [
       "commentary_assessments",
       program
         .command("assessments")
-        .description("Exact Change assessment requests and authorized human response reads."),
-    ],
-    [
-      "commentary_changes",
-      program
-        .command("changes")
-        .description("Bounded implementation work with independent workspace and Resource access."),
+        .description(
+          "Exact human requests, finite agent assessments and native finding responses.",
+        ),
     ],
     [
       "commentary_projects",
@@ -79,11 +66,10 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
   ]);
   const expectations = program
     .command("expectations")
-    .description(
-      "Advisory review perspectives, exact applicability and independent context access.",
-    );
+    .description("Reusable Review Profiles and their published versions.");
   for (const operation of PROJECT_OPERATIONS) {
-    const expectation = operation.action.startsWith("expectations_");
+    const expectation =
+      operation.family !== "commentary_reviews" && operation.action.startsWith("expectations_");
     const root = expectation ? expectations : families.get(operation.family);
     if (!root || (operation.status !== "implemented" && !reserved.has(operation.operationId)))
       continue;
