@@ -1,5 +1,7 @@
 export class CliError extends Error {
   readonly exitCode: number;
+  readonly status: number | undefined;
+  readonly retryAfterMs: number | undefined;
   readonly diagnostics: unknown[] | undefined;
   readonly reconciliation: { recoveryFile: string; currentEtag: string | null } | undefined;
   readonly code: string | undefined;
@@ -10,6 +12,8 @@ export class CliError extends Error {
     message: string,
     exitCode = 1,
     details: {
+      status?: number;
+      retryAfterMs?: number;
       code?: string;
       correlationId?: string;
       retryable?: boolean;
@@ -20,6 +24,8 @@ export class CliError extends Error {
     super(message);
     this.name = "CliError";
     this.exitCode = exitCode;
+    this.status = details.status;
+    this.retryAfterMs = details.retryAfterMs;
     this.code = details.code;
     this.diagnostics = details.diagnostics;
     this.reconciliation = details.reconciliation;

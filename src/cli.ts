@@ -1,3 +1,4 @@
+import { addAssuranceCommands } from "./assurance-commands.js";
 import { addReviewCollaborationCommands } from "./review-collaboration-commands.js";
 import { Command, Option } from "commander";
 import {
@@ -204,6 +205,7 @@ export function buildProgram(runtime: CommandRuntime) {
   addDecisionAndFulfillmentCommands(program, runtime);
   addAgentCommands(program, runtime);
   addProjectCommands(program, runtime);
+  addAssuranceCommands(program, runtime);
   addPackageCommands(program, runtime);
   addEngineeringCommands(program, runtime);
 
@@ -309,7 +311,7 @@ export function buildProgram(runtime: CommandRuntime) {
 
     .addOption(
       new Option("--content-type <type>", "Content type")
-        .choices(["auto", "markdown", "html", "plain_text"])
+        .choices(["auto", "markdown", "html", "plain_text", "source_code"])
         .default("auto"),
     )
     .option("--watch", "Keep running and upload a new revision whenever tracked files change.")
@@ -417,7 +419,7 @@ export function buildProgram(runtime: CommandRuntime) {
     .option("--message <summary>", "Revision summary shown in Commentary.")
     .addOption(
       new Option("--content-type <type>", "Content type")
-        .choices(["auto", "markdown", "html", "plain_text"])
+        .choices(["auto", "markdown", "html", "plain_text", "source_code"])
         .default("auto"),
     )
     .option(
@@ -780,9 +782,16 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
     }
     if (commanderError.code?.startsWith("commander.")) {
       if (
-        ["project", "tracker", "package", "review-session", "source-snapshot", "evidence"].some(
-          (command) => argv.includes(command),
-        )
+        [
+          "changes",
+          "project",
+          "tracker",
+          "package",
+          "review-session",
+          "reviews",
+          "source-snapshot",
+          "evidence",
+        ].some((command) => argv.includes(command))
       )
         commanderError.exitCode = ExitCode.Usage;
       if (
@@ -794,10 +803,12 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "changes",
           "project",
           "tracker",
           "package",
           "review-session",
+          "reviews",
           "source-snapshot",
           "evidence",
         ].some((command) => argv.includes(command))
@@ -818,10 +829,12 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "changes",
           "project",
           "tracker",
           "package",
           "review-session",
+          "reviews",
           "source-snapshot",
           "evidence",
         ].some((command) => argv.includes(command))

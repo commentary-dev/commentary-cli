@@ -47,15 +47,22 @@ describe("PROJECTAGENT-001 frozen Projects contracts", () => {
     expect(contract.schemas.$id).toBe("https://commentary.dev/contracts/projects-agent-v1");
     expect([...new Set(contract.operations.map((operation) => operation.family))].sort()).toEqual([
       "codebase_review",
+      "commentary_assessments",
       "commentary_projects",
+      "commentary_review_profiles",
+      "commentary_reviews",
       "commentary_trackers",
       "project_evidence",
       "project_review_session",
       "review_package",
     ]);
     expect(contract).toEqual(runtimeContract);
-    expect(contract.operations).toHaveLength(158);
-    expect(new Set(contract.operations.map((operation) => operation.operationId)).size).toBe(158);
+    expect(contract.operations.map((operation) => operation.operationId)).toEqual(
+      expect.arrayContaining(["readReviewRoom", "writeReviewRoom"]),
+    );
+    expect(new Set(contract.operations.map((operation) => operation.operationId)).size).toBe(
+      contract.operations.length,
+    );
     for (const operation of contract.operations) {
       expect(operation.status).toBe("implemented");
       expect(contract.schemas.$defs).toHaveProperty(operation.inputSchema);

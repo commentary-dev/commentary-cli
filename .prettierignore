@@ -1,0 +1,3 @@
+# Synchronized byte-for-byte from the app's contract generator.
+contracts/projects-agent-v1.json
+src/projects-contract.json

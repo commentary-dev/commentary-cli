@@ -73,6 +73,10 @@ const cases: [string[], string, Record<string, unknown>?][] = [
   [["project", "create"], "createProject", { name: "Readiness" }],
   [["project", "list"], "listProjects"],
   [["project", "get"], "getProject"],
+  [["project", "launch", "get"], "getProjectLaunch"],
+  [["project", "launch", "plan"], "planProjectLaunch", { title: "Pilot launch" }],
+  [["project", "launch", "record"], "recordProjectLaunch", { launchedOn: "2026-12-06" }],
+  [["project", "trackers", "create"], "createProjectTracker", { name: "Rollout" }],
   [["project", "update"], "updateProject", { name: "Revised" }],
   [["project", "archive"], "archiveProject"],
   [["project", "restore"], "restoreProject"],
@@ -677,4 +681,17 @@ it("TRACKER-007 does not preserve a nonexistent submitted payload for a read-onl
   expect(JSON.parse(errors).error.reconciliation).toBeUndefined();
   await expect(readFile(path.join(cwd, ".commentary", "conflicts"))).rejects.toThrow();
   expect(fetchImpl).toHaveBeenCalledTimes(1);
+});
+
+it("ASSURANCE-017 preserves numeric Review assessment generation cursors", async () => {
+  const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+    const request = new URL(String(url));
+    expect(request.pathname).toBe("/api/v1/assessments/reviews/request-1/runs");
+    expect(request.searchParams.get("beforeGeneration")).toBe("2");
+    return response({ items: [], nextBeforeGeneration: null });
+  });
+  const args = ["assessments", "review", "runs", "request-1", "--before-generation"];
+  expect(await invoke([...args, "2"], fetchImpl)).toBe(0);
+  expect(await invoke([...args, "2e0"], fetchImpl)).not.toBe(0);
+  expect(fetchImpl).toHaveBeenCalledOnce();
 });

@@ -22,6 +22,7 @@ type Options = GlobalOptions & {
   [key: string]: unknown;
 };
 const names: Record<string, string[]> = {
+  launch: ["launch", "get"],
   review_progress_reconcile: ["review", "reconcile"],
   records_patch: ["records", "update"],
   schema_apply: ["schema", "apply"],
@@ -43,6 +44,14 @@ const reserved = new Set([
 export function addProjectCommands(program: Command, runtime: CommandRuntime) {
   const families = new Map([
     [
+      "commentary_assessments",
+      program
+        .command("assessments")
+        .description(
+          "Exact human requests, finite agent assessments and native finding responses.",
+        ),
+    ],
+    [
       "commentary_projects",
       program
         .command("project")
@@ -55,11 +64,17 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
         .description("Schema-defined Trackers, records, native views and portable Git proposals."),
     ],
   ]);
+  const expectations = program
+    .command("expectations")
+    .description("Reusable Review Profiles and their published versions.");
   for (const operation of PROJECT_OPERATIONS) {
-    const root = families.get(operation.family);
+    const expectation =
+      operation.family !== "commentary_reviews" && operation.action.startsWith("expectations_");
+    const root = expectation ? expectations : families.get(operation.family);
     if (!root || (operation.status !== "implemented" && !reserved.has(operation.operationId)))
       continue;
-    const words = names[operation.action] ?? operation.action.split("_");
+    const action = expectation ? operation.action.replace(/^expectations_/, "") : operation.action;
+    const words = names[action] ?? action.split("_");
     let parent = root;
     for (const word of words.slice(0, -1))
       parent = parent.commands.find((command) => command.name() === word) ?? parent.command(word);
@@ -72,9 +87,9 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
     const payload = operation.method !== "GET" && fields.length > 0;
     // Parent IDs are explicit options; child identity is an explicit positional argument.
     for (const key of params) {
-      if (key === "projectId" || key === "trackerId")
+      if (key === "projectId" || key === "trackerId" || key === "changeId")
         command.requiredOption(
-          `--${key === "projectId" ? "project" : "tracker"} <id>`,
+          `--${key === "projectId" ? "project" : key === "changeId" ? "change" : "tracker"} <id>`,
           "Explicit Resource identity.",
         );
       else command.argument(`<${key}>`);
@@ -145,11 +160,13 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
       let position = 0;
       for (const key of params)
         routeParams[key] =
-          key === "projectId"
-            ? options.project!
-            : key === "trackerId"
-              ? options.tracker!
-              : String(args[position++]);
+          key === "changeId"
+            ? String(options.change)
+            : key === "projectId"
+              ? options.project!
+              : key === "trackerId"
+                ? options.tracker!
+                : String(args[position++]);
       let body = payload ? await readProjectPayload(runtime, options) : {};
       if (body.kind === "commentary_tracker" && fields.includes("contract"))
         body = { contract: body };
@@ -175,16 +192,28 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
             query[key] =
               key === "limit"
                 ? pageLimit(String(value))
-                : key === "waitMs"
-                  ? waitLimit(String(value))
-                  : String(value);
+                : key === "before" && operation.operationId !== "listAssessmentFindings"
+                  ? publicationOrder(String(value))
+                  : key === "offset"
+                    ? comparisonOffset(String(value))
+                    : key === "waitMs"
+                      ? waitLimit(String(value))
+                      : numericQueryValue(String(value), schema.properties?.[key]);
         }
       else if (fields.includes("workspaceId")) {
         if (options.workspace && body.workspaceId && options.workspace !== body.workspaceId)
           throw new CliError("Payload workspaceId differs from --workspace.", ExitCode.Safety);
         if (options.workspace) body.workspaceId = options.workspace;
       }
-      validateProjectInput(operation.inputSchema, { ...body, ...query, ...routeParams });
+      const validatedQuery: Record<string, unknown> = { ...query };
+      if (typeof query.scope === "string") {
+        try {
+          validatedQuery.scope = JSON.parse(query.scope);
+        } catch {
+          throw new CliError("--scope must be a JSON typed scope object.", ExitCode.Usage);
+        }
+      }
+      validateProjectInput(operation.inputSchema, { ...body, ...validatedQuery, ...routeParams });
       const client = await makeClient(runtime, options);
       try {
         const response = await client.projectOperation(operation.operationId, {
@@ -284,4 +313,30 @@ function waitLimit(value: string) {
   if (!/^\d+$/u.test(value) || Number(value) > 10000)
     throw new CliError("--wait-ms must be 0 to 10000.", ExitCode.Usage);
   return Number(value);
+}
+
+function publicationOrder(value: string): number {
+  if (!/^[1-9][0-9]{0,15}$/u.test(value) || !Number.isSafeInteger(Number(value)))
+    throw new CliError("--before must be an exact positive publication order.", ExitCode.Usage);
+  return Number(value);
+}
+
+function comparisonOffset(value: string): number {
+  if (!/^(?:0|[1-9][0-9]{0,5})$/u.test(value) || Number(value) > 100000)
+    throw new CliError("--offset must be 0 to 100000.", ExitCode.Usage);
+  return Number(value);
+}
+
+/** Numeric constants and generation cursors are typed by the canonical schema. */
+function numericQueryValue(raw: string, field: unknown): string | number {
+  const schema = field as { type?: string; const?: unknown; enum?: unknown[] } | undefined;
+  if (
+    schema?.type !== "integer" &&
+    typeof schema?.const !== "number" &&
+    !(schema?.enum?.length && schema.enum.every((value) => typeof value === "number"))
+  )
+    return raw;
+  if (!/^(?:0|[1-9][0-9]*)$/u.test(raw) || !Number.isSafeInteger(Number(raw)))
+    throw new CliError("Use an exact non-negative integer query value.", ExitCode.Usage);
+  return Number(raw);
 }

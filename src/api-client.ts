@@ -311,6 +311,70 @@ export class CommentaryApiClient {
     });
   }
 
+  async listCodeComments(review: ReviewRef, filePath: string) {
+    if ("id" in review) {
+      if (review.kind !== "draft")
+        throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+      const query = new URLSearchParams({ filePath });
+      return this.request<Record<string, unknown>>(
+        `/api/v1/draft-reviews/${encodeURIComponent(review.id)}/comments?${query}`,
+      );
+    }
+    if (review.provider !== "github")
+      throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+    const query = new URLSearchParams({
+      owner: review.owner,
+      repo: review.repo,
+      file: filePath,
+      ...(review.kind === "pr" ? { pr: String(review.prNumber) } : { branch: review.branchRef }),
+    });
+    return this.request<Record<string, unknown>>(`/api/v1/review/comments?${query}`);
+  }
+
+  async createCodeComment(review: ReviewRef, input: Record<string, unknown>) {
+    const range = input.codeRange as Record<string, unknown> | undefined;
+    if (
+      !range ||
+      typeof range.revision !== "string" ||
+      !Number.isSafeInteger(range.start) ||
+      !Number.isSafeInteger(range.end) ||
+      (range.side !== "before" && range.side !== "after")
+    ) {
+      throw new CliError(
+        "Provide an exact codeRange with revision, side and inclusive line numbers.",
+        ExitCode.Usage,
+      );
+    }
+    const body = {
+      filePath: input.filePath,
+      bodyMarkdown: input.bodyMarkdown,
+      poll: input.poll,
+      requestDecision: input.requestDecision,
+      nodeType: "code_line",
+      blockId: `code:${range.revision}:${range.side}:${range.start}:${range.end}`,
+      sourceLineStart: range.start,
+      sourceLineEnd: range.end,
+    };
+    if ("id" in review) {
+      if (review.kind !== "draft")
+        throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+      return this.request<Record<string, unknown>>(
+        `/api/v1/draft-reviews/${encodeURIComponent(review.id)}/comments`,
+        { method: "POST", body: { ...body, codeRange: range } },
+      );
+    }
+    if (review.provider !== "github")
+      throw new CliError("Choose a Draft Review or a GitHub PR or branch.", ExitCode.Usage);
+    return this.request<Record<string, unknown>>("/api/v1/review/comments", {
+      method: "POST",
+      body: {
+        ...review,
+        ...body,
+        anchorMetadata: { artifactKind: "source_code", codeRange: range },
+      },
+    });
+  }
+
   async getReviewSettings(review: ReviewRef) {
     return this.request<Record<string, unknown>>(
       `/api/v1/review/settings?review=${encodeURIComponent(JSON.stringify(review))}`,
@@ -806,7 +870,8 @@ export class CommentaryApiClient {
     const payload = contentType.includes("application/json")
       ? ((await response.json()) as unknown)
       : null;
-    if (!response.ok) this.throwPayloadError(response.status, payload);
+    if (!response.ok)
+      this.throwPayloadError(response.status, payload, response.headers.get("retry-after"));
     return {
       body: payload as T,
       etag: response.headers.get("etag"),
@@ -927,7 +992,7 @@ export class CommentaryApiClient {
     );
   }
 
-  private throwPayloadError(status: number, payload: unknown): never {
+  private throwPayloadError(status: number, payload: unknown, retryAfter?: string | null): never {
     const body =
       payload && typeof payload === "object"
         ? (payload as {
@@ -972,7 +1037,15 @@ export class CommentaryApiClient {
       : status === 401 || status === 403
         ? ExitCode.Auth
         : ExitCode.Api;
+    const retryAfterMs =
+      retryAfter == null
+        ? NaN
+        : /^\d+$/u.test(retryAfter.trim())
+          ? Number(retryAfter) * 1000
+          : Date.parse(retryAfter) - Date.now();
     throw new CliError(message, exitCode, {
+      status,
+      ...(Number.isSafeInteger(retryAfterMs) && retryAfterMs >= 0 ? { retryAfterMs } : {}),
       ...(code ? { code } : {}),
       ...(typeof structured?.correlationId === "string"
         ? { correlationId: structured.correlationId }

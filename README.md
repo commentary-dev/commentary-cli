@@ -426,6 +426,30 @@ New agent command JSON preserves the API body and adds `ok`, `etag`,
 Fulfillment-report, Draft, and Brainstorming output shapes remain stable. Errors
 in these agent groups are JSON on stderr with a meaningful exit code.
 
+## Current Inbox requests
+
+An actionable direct request must offer a usable response or a destination the
+recipient can use. An informational update can omit actions. Put actions that
+are alternatives for the same decision under one revision-local
+`payload.responseAlternatives` key. Keep independent requests separate. Use
+`payload.answerType` with `number` or `date` when an Answer should collect a
+single value. A clarification leaves the original decision open. Changed terms
+need a new revision and response.
+
+An authorized sender can remind the recipient about an unchanged pending direct
+request once in 24 hours. Refetch the request for its current revision and ETag.
+Reminding retains the post and respects the recipient’s attention settings.
+
+```sh
+commentary --json interaction remind "$INTERACTION" "$REVISION" --etag "$ETAG" --idempotency-key remind-1
+```
+
+HTTP uses `PATCH /api/v1/interactions/{interactionId}` with the same conditional
+headers and a body such as `{"remind":true,"revisionId":"REVISION"}`. MCP uses
+`interaction.remind` with `handle`, `revisionId`, `expectedVersion`, and
+`idempotencyKey`. Decision receipts remain tied to the exact offered action,
+recipient and revision.
+
 ## Interaction Lifecycle
 
 Interaction commands are thin mappings to '/api/v1/interactions'. The server remains
@@ -1099,7 +1123,7 @@ boundaries require their own recorded evidence; CLI tests do not establish them.
 
 ## Current API parity
 
-The CLI covers the versioned 158-operation Projects catalog through commands and
+The CLI covers the implemented operations in the versioned app catalog through commands and
 local publication workflows. `npm run contracts:check` verifies that the runtime
 catalog and test snapshot agree. Maintainers can compare a supplied canonical
 contract with `npm run contracts:check -- --source <canonical-contract.json>`.
@@ -1138,3 +1162,82 @@ and source-snapshot resource types; interaction creation keeps its narrower
 supported resource contract. Poll listing accepts `action` (`get`, `list` or
 `markdown`), `pollId`, `threadId`, `outcome` and `after` in its JSON request as
 appropriate. Expired event cursors retain the API's validation exit code 8.
+
+## Review Profiles and exact Reviews
+
+Use `commentary expectations --help` to list, create and publish reusable
+Review Profiles. Select a published Profile version explicitly when previewing
+or saving expectations on a Review. Existing native `review-session` commands
+remain available for their own Session IDs.
+
+One Review can have several reading paths through the same authored Markdown
+guide. Pass the Markdown in `purposeMarkdown` with the exact material targets
+to `reviews create` or `reviews publish`. Use capabilities and current source
+authorization before selecting a workflow. The examples use returned IDs.
+
+```sh
+commentary --workspace "$WORKSPACE" --json reviews capabilities
+commentary --workspace "$WORKSPACE" --json reviews create --file review.json --idempotency-key create-review-1
+commentary --json reviews get "$REVIEW" --revision-id "$REVISION"
+commentary --json reviews room read "$REVIEW" --revision "$REVISION" --view record
+commentary --json reviews room read "$REVIEW" --revision "$REVISION" --view invitations
+commentary --json reviews room read "$REVIEW" --revision "$REVISION" --view source --target "$TARGET" --file src/retry.ts --first 17
+commentary --json reviews room write "$REVIEW" --file conversation-reply.json
+```
+
+Room writes carry a body-level `retry` and `revision`. The example below
+replies to a thread with an optional exact source citation. Use the opaque
+target key returned by the record and keep the same retry ID only for an identical
+submission.
+
+```json
+{
+  "revision": "review-version-1",
+  "retry": "reply-1",
+  "action": "send",
+  "thread": "thread-1",
+  "message": "The duplicate request returns the existing result.",
+  "mentions": [],
+  "citations": [
+    {
+      "kind": "source",
+      "revision": "review-version-1",
+      "target": "RETURNED_TARGET_KEY",
+      "file": "src/retry.ts",
+      "line": 17,
+      "end": 22
+    }
+  ]
+}
+```
+
+Structured proposals cite same-thread messages. An authorized person can apply a
+proposal to Expectations & evidence. Pinned source comments and formal response
+requests retain their own commands. Retain the exact strong ETag and retry header
+for `reviews publish` and `reviews request`. Formal requests use the returned
+Review version and manifest digest. Reviewers record Decisions in the browser.
+`assessments review` and `assurance assess-review` support separate, finite
+agent assessment work. See the [assurance examples](examples/assurance/README.md).
+
+## Dedicated Review responder
+
+Assign a registered agent from the Review's **Conversation responder** settings.
+On an always-on host, run the CLI with its credential and a configured adapter.
+Use `COMMENTARY_RESPONDER_ADAPTER` for a trusted module that exports
+`answerReview(context, signal)`, or set `COMMENTARY_RESPONDER_MODEL` and
+`OPENAI_API_KEY` to use the text-only Responses API adapter.
+
+```sh
+commentary --workspace WORKSPACE_ID reviews responder run
+```
+
+Idle polling backs off from about five seconds to one minute with jitter.
+Use `--poll-min-seconds` and `--poll-max-seconds` to change the bounds.
+Use `--once` to process up to one job and exit.
+
+For signed wake-ups, a workspace administrator creates an HTTPS webhook with
+the sole topic `review.responder.ready.v1` and the registered `responderAgentId`.
+Set `COMMENTARY_RESPONDER_WEBHOOK_SECRET` from the one-time signing secret.
+Forward `POST /review-responder/wakeup` through the HTTPS proxy to the CLI
+listener, then pass `--webhook-port 8765`. Slow polling recovers lost callbacks.
+Use `--fallback-seconds` to configure its default two-minute interval.

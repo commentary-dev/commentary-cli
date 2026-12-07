@@ -4,6 +4,7 @@ import { lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "nod
 import path from "node:path";
 import catalog from "./projects-contract.json" with { type: "json" };
 import { makeClient, type CommandRuntime, type GlobalOptions } from "./commands.js";
+import { addReviewResponderCommand } from "./review-responder-command.js";
 import { PROJECT_OPERATIONS, readProjectPayload, validateProjectInput } from "./project-payload.js";
 import { pageLimit, writeAgentResponse } from "./agent-command-helpers.js";
 import { CliError, ExitCode } from "./errors.js";
@@ -22,7 +23,14 @@ type Options = GlobalOptions & {
   timeout?: string;
   [key: string]: unknown;
 };
-type Field = { type?: string; minimum?: number; maximum?: number };
+type Field = {
+  type?: string;
+  minimum?: number;
+  maximum?: number;
+  $ref?: string;
+  oneOf?: Field[];
+  anyOf?: Field[];
+};
 const definitions = catalog.schemas.$defs as unknown as Record<
   string,
   { properties: Record<string, Field> }
@@ -49,8 +57,25 @@ const names: Record<string, string[]> = {
   verification_get: ["read-results"],
 };
 
+const reviewNames: Record<string, string[]> = {
+  expectations: ["expectations", "get"],
+  versions: ["versions", "list"],
+  contents: ["contents", "list"],
+  materials: ["materials", "list"],
+  responses: ["responses", "list"],
+  recipients: ["recipients", "list"],
+};
+
 export function addEngineeringCommands(program: Command, runtime: CommandRuntime) {
   const families = new Map([
+    [
+      "commentary_reviews",
+      program
+        .command("reviews")
+        .description(
+          "Exact Reviews, authored guides, Expectations & evidence, conversations and response requests.",
+        ),
+    ],
     [
       "project_review_session",
       program
@@ -73,13 +98,24 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
   for (const operation of PROJECT_OPERATIONS) {
     const root = families.get(operation.family);
     if (!root || operation.status !== "implemented") continue;
-    const words = names[operation.action] ?? operation.action.split("_");
+    const words =
+      (operation.family === "commentary_reviews"
+        ? reviewNames[operation.action]
+        : names[operation.action]) ?? operation.action.split("_");
     let parent = root;
     for (const word of words.slice(0, -1))
       parent = parent.commands.find((command) => command.name() === word) ?? parent.command(word);
+    const description = {
+      readReviewRoom:
+        "Read a conversation, Expectations & evidence, invitations, or an authorized source passage at an exact Review revision.",
+      writeReviewRoom:
+        "Send, propose, or apply a change at an exact Review revision. Include revision and an exact-intent retry ID in the payload.",
+    }[operation.operationId];
     const command = parent
       .command(words.at(-1)!)
-      .description(`${operation.operationId}; scopes: ${operation.scopes.join(", ")}.`);
+      .description(
+        `${operation.operationId}; ${description ? `${description} ` : ""}Scopes: ${operation.scopes.join(", ")}.`,
+      );
     if (operation.operationId === "getProjectReviewSession") command.alias("status");
     if (operation.operationId === "publishSourceSnapshot") command.alias("reference");
     const params = [...operation.path.matchAll(/\{(\w+)\}/gu)].map((match) => match[1]!);
@@ -195,6 +231,9 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
       }
     });
   }
+  const reviews = families.get("commentary_reviews")!;
+  const responder = reviews.commands.find((command) => command.name() === "responder")!;
+  addReviewResponderCommand(responder, runtime);
   addResourceCommands(families.get("project_review_session")!, runtime);
   addSourceDirectoryCommand(families.get("codebase_review")!, runtime);
 }
@@ -235,7 +274,13 @@ function queryValue(key: string, raw: string, field: Field): unknown {
       throw new CliError(`--${key} must be true or false.`, ExitCode.Usage);
     return raw === "true";
   }
-  if (field.type === "object") {
+  if (field.$ref?.startsWith("#/$defs/")) {
+    const resolved = (catalog.schemas.$defs as unknown as Record<string, Field>)[
+      field.$ref.slice("#/$defs/".length)
+    ];
+    if (resolved) return queryValue(key, raw, resolved);
+  }
+  if (field.type === "object" || field.type === "array" || field.oneOf || field.anyOf) {
     try {
       return JSON.parse(raw) as unknown;
     } catch {
@@ -548,7 +593,14 @@ function reviewUrlResponse(
     const record = value as Record<string, unknown>;
     if (typeof record.canonicalUrl === "string") return record;
     let relative: string | undefined;
-    if (family === "project_review_session") {
+    if (family === "commentary_reviews") {
+      const id =
+        params.reviewId ??
+        (typeof record.id === "string" && record.subject ? record.id : undefined);
+      const revision = record.revisionId;
+      if (id)
+        relative = `/review/collection/${encodeURIComponent(id)}${typeof revision === "string" ? `?${new URLSearchParams({ sessionRevision: revision })}` : ""}`;
+    } else if (family === "project_review_session") {
       const manifest = record.manifest as { revisionId?: unknown } | undefined;
       const id =
         params.sessionId ??
