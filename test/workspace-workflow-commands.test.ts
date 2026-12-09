@@ -179,6 +179,16 @@ describe("workspace workflow commands", () => {
       { action: "create", open: false },
     ],
     [
+      ["decision", "case", "import"],
+      "decisions",
+      {
+        register: "delivery-plan",
+        project: "project_1",
+        items: [{ key: "default-time", terms: { question: "When should the report run?" } }],
+      },
+      { action: "import", register: "delivery-plan", project: "project_1" },
+    ],
+    [
       ["decision", "case", "open", "case_1", "--expected-version", "2"],
       "decisions",
       undefined,
@@ -201,6 +211,19 @@ describe("workspace workflow commands", () => {
       "decisions",
       { outcomeId: "outcome_1", relationId: "knowledge:work_1", status: "partial" },
       { action: "report", outcomeId: "outcome_1", relationId: "knowledge:work_1" },
+    ],
+    [
+      ["decision", "case", "report-effect", "case_1", "--expected-version", "5"],
+      "decisions",
+      { outcomeId: "outcome_1", effectId: "delivery-time", sourceRevision: "revision_2" },
+      {
+        action: "report_effect",
+        id: "case_1",
+        version: 5,
+        outcomeId: "outcome_1",
+        effectId: "delivery-time",
+        sourceRevision: "revision_2",
+      },
     ],
     [
       ["knowledge", "suggest", "artifact_1", "--revision", "git-sha"],

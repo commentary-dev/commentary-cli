@@ -293,7 +293,17 @@ export function addDecisionCaseCommands(decision: Command, runtime: CommandRunti
       });
     },
   );
-  for (const name of ["open", "amend", "contribute", "report"] as const) {
+  retryPayload(command(cases, "import", "Import or update a register of Decision drafts.")).action(
+    async function (this: Command) {
+      const options = this.optsWithGlobals<Options>();
+      const payload = await readAgentPayload(runtime, options, 95_000);
+      await request(runtime, options, "decisionCaseWrite", {
+        body: { ...payload, action: "import" },
+        idempotencyKey: retryKey(options),
+      });
+    },
+  );
+  for (const name of ["open", "amend", "contribute", "report", "report-effect"] as const) {
     const subcommand = retryPayload(
       command(
         cases,
@@ -303,6 +313,7 @@ export function addDecisionCaseCommands(decision: Command, runtime: CommandRunti
           amend: "Amend a proposal against its current case version.",
           contribute: "Give evidence, an answer or a recommendation on the exact proposal.",
           report: "Report work released by an exact outcome.",
+          "report-effect": "Report the source revision that implements an exact Decision effect.",
         }[name],
       ),
       name !== "open",
@@ -317,7 +328,7 @@ export function addDecisionCaseCommands(decision: Command, runtime: CommandRunti
       await request(runtime, options, "decisionCaseWrite", {
         body: {
           ...payload,
-          action: name,
+          action: name === "report-effect" ? "report_effect" : name,
           id,
           version: version(options.expectedVersion!, "--expected-version"),
           ...(name === "contribute" ? { revision: version(options.revision!, "--revision") } : {}),
