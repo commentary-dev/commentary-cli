@@ -464,11 +464,13 @@ assigned Review work queue.
 commentary --workspace WS --json decision case list --assigned
 commentary --workspace WS --json decision case get CASE
 commentary --workspace WS --json decision case create --file case.json --idempotency-key create-case-1
+commentary --workspace WS --json decision case import --file register.json --idempotency-key import-register-1
 commentary --workspace WS --json decision case open CASE --expected-version 1 --idempotency-key open-case-1
 commentary --workspace WS --json decision case amend CASE --expected-version 2 --file amendment.json --idempotency-key amend-case-1
 commentary --workspace WS --json decision case contribute CASE --expected-version 3 --revision 3 --file evidence.json --idempotency-key evidence-1
 commentary --workspace WS --json decision case wait CASE --outcome --revision 3 --timeout 60
 commentary --workspace WS --json decision case report CASE --expected-version 5 --file fulfillment.json --idempotency-key report-1
+commentary --workspace WS --json decision case report-effect CASE --expected-version 6 --file effect-report.json --idempotency-key report-effect-1
 ```
 
 Use the returned version and revision, rather than the example values. Creation
