@@ -426,6 +426,77 @@ New agent command JSON preserves the API body and adds `ok`, `etag`,
 Fulfillment-report, Draft, and Brainstorming output shapes remain stable. Errors
 in these agent groups are JSON on stderr with a meaningful exit code.
 
+## Workspace conversations, Decisions, and Knowledge
+
+Use the workspace and credentials granted to the registered agent. These commands
+require a base URL serving the corresponding workspace API. The `conversation`
+host is `review`, `knowledge`, or `decisions`. A Review requires its exact
+`--revision`. Knowledge uses the workspace ID. A Decision uses its case ID.
+
+Request the workflow scopes on the registered grant. Knowledge uses
+`commentary.knowledge.read` and `commentary.knowledge.write`. Decision cases use
+`commentary.decisions.read` and `commentary.decisions.write`. Conversation writes
+require both host scopes. For a Review use `commentary.reviews.read` and
+`commentary.reviews.write`.
+
+```sh
+commentary --workspace WS --json conversation list --scope knowledge --id WS
+commentary --workspace WS --json conversation invitations --scope decisions --id CASE --after CURSOR
+commentary --workspace WS --json conversation read THREAD --scope decisions --id CASE --at MESSAGE
+commentary --workspace WS --json conversation start --scope knowledge --id WS --file thread.json --idempotency-key start-1
+commentary --workspace WS --json conversation reply THREAD --scope decisions --id CASE --file reply.json --idempotency-key reply-1
+```
+
+Start a shared thread with `title`. Knowledge and Decision threads accept an
+optional `initial` message. For a Review, start the thread and then send the
+first reply. A human starts a private thread in the application. Reply JSON
+carries `message`, `citations`,
+and `mentions`. A structured draft also carries `work` with `phase: "draft"`,
+the same-thread `requestId`, matching `kind`, exact `target`, `title` and `body`.
+Relationship drafts cite the related artifact at its exact revision. The human
+reviews and submits the draft in the native workflow. Keep the returned paging
+cursor with the same host and credential. Use `--before`, `--after`, or `--at`
+to page or locate a trigger. For Review invitations, `--audience private`
+selects the private room. The dedicated Review responder continues to use its
+assigned Review work queue.
+
+```sh
+commentary --workspace WS --json decision case list --assigned
+commentary --workspace WS --json decision case get CASE
+commentary --workspace WS --json decision case create --file case.json --idempotency-key create-case-1
+commentary --workspace WS --json decision case open CASE --expected-version 1 --idempotency-key open-case-1
+commentary --workspace WS --json decision case amend CASE --expected-version 2 --file amendment.json --idempotency-key amend-case-1
+commentary --workspace WS --json decision case contribute CASE --expected-version 3 --revision 3 --file evidence.json --idempotency-key evidence-1
+commentary --workspace WS --json decision case wait CASE --outcome --revision 3 --timeout 60
+commentary --workspace WS --json decision case report CASE --expected-version 5 --file fulfillment.json --idempotency-key report-1
+```
+
+Use the returned version and revision, rather than the example values. Creation
+saves a draft with `terms`. Claim authority for follow-through from the committed
+outcome on the expected proposal. `wait` returns exit 7 for a stale or superseded
+proposal, 10 for a terminal negative state, 124 for timeout, and 130 for
+interruption. Report JSON identifies the `outcomeId`, released `relationId`,
+and status (`complete`, `partial`, or `failed`). Human approvals and ballots
+use the application. For existing Interaction receipts, use `decision get`
+and `decision wait` with an Interaction ID as before.
+
+```sh
+commentary --workspace WS --json knowledge search "rollout threshold"
+commentary --workspace WS --json knowledge get ARTIFACT --revision COMMIT
+commentary --workspace WS --json knowledge map export
+commentary --workspace WS --json knowledge suggest ARTIFACT --revision COMMIT --file suggestion.json --idempotency-key suggest-1
+commentary --workspace WS --json knowledge suggestion get SUGGESTION
+commentary --workspace WS --json knowledge claim --idempotency-key claim-1
+commentary --workspace WS --json knowledge report SUGGESTION --expected-version 4 --file result.json --idempotency-key result-1
+```
+
+Suggestions include `kind`, `title`, and exact context. Report JSON contains
+the claim `lease` and a `result` object. A publication result includes
+`kind: "publication"`, `expectedRevision` and the file's `sha256`. The source
+change uses the agent's own Git access. The receiving service checks the
+observed source independently. Mutation payloads accept a JSON object on
+standard input with `--stdin` as an alternative to `--file`.
+
 ## Current Inbox requests
 
 An actionable direct request must offer a usable response or a destination the

@@ -32,6 +32,7 @@ import { addProjectCommands } from "./project-commands.js";
 import { addPackageCommands } from "./package-commands.js";
 import { addEngineeringCommands } from "./engineering-commands.js";
 import { addAgentCommands } from "./agent-commands.js";
+import { addWorkspaceWorkflowCommands } from "./workspace-workflow-commands.js";
 import { PACKAGE_NAME, PACKAGE_VERSION } from "./constants.js";
 import { CliError, ExitCode, toErrorMessage } from "./errors.js";
 
@@ -204,6 +205,7 @@ export function buildProgram(runtime: CommandRuntime) {
   addInteractionCommands(program, runtime);
   addDecisionAndFulfillmentCommands(program, runtime);
   addAgentCommands(program, runtime);
+  addWorkspaceWorkflowCommands(program, runtime);
   addProjectCommands(program, runtime);
   addAssuranceCommands(program, runtime);
   addPackageCommands(program, runtime);
@@ -791,6 +793,8 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "reviews",
           "source-snapshot",
           "evidence",
+          "conversation",
+          "knowledge",
         ].some((command) => argv.includes(command))
       )
         commanderError.exitCode = ExitCode.Usage;
@@ -811,6 +815,8 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "reviews",
           "source-snapshot",
           "evidence",
+          "conversation",
+          "knowledge",
         ].some((command) => argv.includes(command))
       ) {
         runtime.stderr.write(
@@ -837,6 +843,8 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "reviews",
           "source-snapshot",
           "evidence",
+          "conversation",
+          "knowledge",
         ].some((command) => argv.includes(command))
       ) {
         runtime.stderr.write(

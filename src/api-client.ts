@@ -99,6 +99,8 @@ export class CommentaryApiClient {
     }
     return this.interactionRequest<T>(`/api/v1${route}${query.size ? `?${query}` : ""}`, {
       method,
+      ...(input.signal ? { signal: input.signal } : {}),
+      ...(input.unknownReplay ? { unknownReplay: true } : {}),
       ...(input.body !== undefined ? { body: input.body } : {}),
       headers: {
         ...(input.etag ? { "If-Match": input.etag } : {}),

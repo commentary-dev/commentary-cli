@@ -1,3 +1,4 @@
+import { addDecisionCaseCommands } from "./workspace-workflow-commands.js";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { Option, type Command } from "commander";
@@ -217,12 +218,12 @@ function safeFulfillmentReport(report: InteractionFulfillmentReport) {
 export function addDecisionAndFulfillmentCommands(program: Command, runtime: CommandRuntime) {
   const decision = program
     .command("decision")
-    .description("Read or wait for immutable human Decision receipts.")
+    .description("Read Interaction receipts and work with workspace Decision cases.")
     .addHelpText(
       "after",
       [
         "",
-        "HTTP v1 read-only: agents cannot approve, reject, choose, answer, or otherwise write Decisions.",
+        "HTTP v1 Interaction receipts are read-only: agents cannot approve, reject, choose, answer, or otherwise write receipts. Use decision case for workspace proposals and contributions.",
         "",
         "Examples:",
         "  commentary decision get ixn_123 ixd_123 --json",
@@ -230,6 +231,8 @@ export function addDecisionAndFulfillmentCommands(program: Command, runtime: Com
         "  commentary decision wait ixn_123 --after ixd_previous --timeout 300 --json",
       ].join("\n"),
     );
+
+  addDecisionCaseCommands(decision, runtime);
 
   decision
     .command("get")
