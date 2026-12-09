@@ -1,5 +1,11 @@
 /** Named HTTP v1 operations. Paths are resolved only by the API client. */
 export const AGENT_OPERATIONS = {
+  conversationRead: ["GET", "/conversations"],
+  conversationWrite: ["POST", "/conversations"],
+  decisionCaseRead: ["GET", "/decisions"],
+  decisionCaseWrite: ["POST", "/decisions"],
+  knowledgeRead: ["GET", "/knowledge"],
+  knowledgeWrite: ["POST", "/knowledge"],
   interactionRemind: ["PATCH", "/interactions/:interactionId"],
   interactionUpdate: ["PATCH", "/interactions/:interactionId"],
   messageList: ["GET", "/interactions/:interactionId/messages"],
@@ -37,6 +43,7 @@ export const AGENT_OPERATIONS = {
 export type AgentOperation = keyof typeof AGENT_OPERATIONS;
 export type AgentRequest = {
   signal?: AbortSignal | undefined;
+  unknownReplay?: boolean;
   params?: Record<string, string | undefined>;
   query?: Record<string, string | number | boolean | string[] | undefined>;
   body?: unknown;
