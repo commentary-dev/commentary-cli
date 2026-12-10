@@ -35,6 +35,31 @@ afterEach(async () => {
 });
 
 describe("agent HTTP v1 operations", () => {
+  it("selects names once and keeps concurrent task identities on the shared bearer", async () => {
+    const observed = new Set<string>();
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      expect(headers.get("authorization")).toBe("Bearer test-token");
+      if (new URL(String(url)).pathname === "/api/v1/agents") {
+        expect(headers.has("x-commentary-agent-id")).toBe(false);
+        return Response.json({ ok: true, agents: [{ id: "agt_docs", name: "Docs editor" }] });
+      }
+      observed.add(headers.get("x-commentary-agent-id") ?? "");
+      return response({ items: [] });
+    });
+    const tasks = ["agt_release", "Docs editor"].map((agent) =>
+      runCli([...auth, "--agent", agent, "interaction", "list"], {
+        cwd,
+        stdout: { write: () => {} },
+        stderr,
+        fetchImpl: fetchImpl as typeof fetch,
+      }),
+    );
+    expect(await Promise.all(tasks)).toEqual([0, 0]);
+    expect(observed).toEqual(new Set(["agt_release", "agt_docs"]));
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
   it.each([
     [
       ["interaction", "messages", "list", "ixn/a", "--cursor", "opaque+/="],

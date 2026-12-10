@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import chokidar from "chokidar";
 import open from "open";
-import { CommentaryApiClient } from "./api-client.js";
+import { CommentaryApiClient, type ApiClientOptions } from "./api-client.js";
 import {
   CLIENT_ID,
   CLIENT_NAME,
@@ -83,6 +83,7 @@ export type CommandRuntime = {
 
 export type GlobalOptions = {
   profile?: string | undefined;
+  agent?: string | undefined;
   workspace?: string | undefined;
   baseUrl?: string | undefined;
   token?: string | undefined;
@@ -100,9 +101,23 @@ function nowIso() {
 export async function makeClient(runtime: CommandRuntime, options: GlobalOptions) {
   validateProfile(options.profile);
   const baseUrl = normalizeBaseUrl(options.baseUrl);
+  const selection = (options.agent ?? process.env.COMMENTARY_AGENT)?.trim();
+  async function clientWithAgent(config: ApiClientOptions) {
+    if (!selection) return new CommentaryApiClient(config);
+    if (/^agt_[a-z0-9_-]{1,128}$/iu.test(selection))
+      return new CommentaryApiClient({ ...config, actingAgentId: selection });
+    const { agents } = await new CommentaryApiClient(config).listConnectionAgents();
+    const matches = agents.filter((agent) => agent.name?.toLowerCase() === selection.toLowerCase());
+    if (matches.length !== 1)
+      throw new CliError(
+        "Choose an unambiguous name or stable ID from commentary agents list.",
+        ExitCode.Usage,
+      );
+    return new CommentaryApiClient({ ...config, actingAgentId: matches[0]!.id });
+  }
   const explicitToken = options.token?.trim() || process.env.COMMENTARY_TOKEN?.trim();
   if (explicitToken) {
-    return new CommentaryApiClient({
+    return clientWithAgent({
       baseUrl,
       token: explicitToken,
       fetchImpl: runtime.fetchImpl,
@@ -117,7 +132,7 @@ export async function makeClient(runtime: CommandRuntime, options: GlobalOptions
         `No stored credential for profile ${options.profile}. Run commentary login --profile ${options.profile}.`,
         ExitCode.Auth,
       );
-    return new CommentaryApiClient({
+    return clientWithAgent({
       baseUrl,
       token: null,
       fetchImpl: runtime.fetchImpl,
@@ -131,7 +146,7 @@ export async function makeClient(runtime: CommandRuntime, options: GlobalOptions
     return token;
   };
   if (shouldRefreshStoredToken(stored)) await refreshStored();
-  return new CommentaryApiClient({
+  return clientWithAgent({
     baseUrl,
     token,
     fetchImpl: runtime.fetchImpl,
@@ -489,6 +504,9 @@ export async function loginCommand(
     token?: string | undefined;
     noOpen?: boolean | undefined;
     scope?: string[] | undefined;
+    scopeGroup?: string[] | undefined;
+    allScopes?: boolean | undefined;
+    choosePermissions?: boolean | undefined;
   },
 ) {
   validateProfile(options.profile);
@@ -505,9 +523,39 @@ export async function loginCommand(
 
   const client = new CommentaryApiClient({ baseUrl, fetchImpl: runtime.fetchImpl });
   const resource = `${baseUrl}/api`;
-  const scopes = options.scope?.length ? [...new Set(options.scope)] : [...REQUIRED_SCOPES];
-  if (options.scope?.length) {
+  const explicitPermissions =
+    options.scope?.length || options.scopeGroup?.length || options.allScopes;
+  if (options.choosePermissions && explicitPermissions)
+    throw new CliError(
+      "Choose permissions in the browser or supply scopes on the command line.",
+      ExitCode.Usage,
+    );
+  let scopes = [...REQUIRED_SCOPES] as string[];
+  if (explicitPermissions || options.choosePermissions) {
     const metadata = await client.getOAuthMetadata();
+    if (options.choosePermissions && !metadata.commentary_device_browser_permissions_supported) {
+      throw new CliError(
+        "This server does not support choosing device permissions in the browser.",
+        ExitCode.Usage,
+      );
+    }
+    const groups = metadata.commentary_scope_groups;
+    const namedGroups = options.scopeGroup ?? [];
+    if ((options.allScopes || namedGroups.length) && !groups?.length)
+      throw new CliError("This server does not publish permission groups.", ExitCode.Usage);
+    const selectedGroups = options.allScopes
+      ? (groups ?? [])
+      : namedGroups.map((name) => {
+          const group = groups?.find((entry) => entry.id === name);
+          if (!group) throw new CliError(`Unknown permission group "${name}".`, ExitCode.Usage);
+          return group;
+        });
+    scopes = [
+      ...new Set([
+        ...(options.scope ?? []),
+        ...selectedGroups.flatMap((group) => group.permissions),
+      ]),
+    ];
     if (!scopes.every((scope) => metadata.scopes_supported?.includes(scope)))
       throw new CliError(
         "One or more --scope values are not supported by this server.",
@@ -517,7 +565,8 @@ export async function loginCommand(
   const device = await client.requestDeviceCode({
     clientId: CLIENT_ID,
     clientName: CLIENT_NAME,
-    scope: scopes.join(" "),
+    scope: options.choosePermissions ? undefined : scopes.join(" "),
+    choosePermissions: options.choosePermissions,
     resource,
   });
   if (options.json) {
