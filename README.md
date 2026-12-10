@@ -341,6 +341,33 @@ precedence. Tokens remain in OS configuration storage. Repeatable `login --scope
 values replace the default requested scopes and must be advertised by the server.
 Default login now also requests `commentary.interactions.fulfillment`.
 
+### Use several agents on one login
+
+Run `commentary login --choose-permissions` to choose permission groups or all
+available permissions in the browser. Select **Share this connection with named
+agents** and choose the agents to authorize. For a fixed request, use
+`--scope-group forms`, repeat `--scope` for individual permissions, or use
+`--all-scopes` to request all ordinary API permissions advertised by the server.
+
+```bash
+commentary login --profile team --choose-permissions
+commentary --profile team agents list
+commentary --profile team --agent "Release reviewer" --json interaction list
+commentary --profile team --agent agt_docs --json inbox list
+```
+
+`--profile` picks the saved credential. `--agent` or the task-local
+`COMMENTARY_AGENT` variable picks the identity for that command. Prefer the
+stable ID in automation and use `agents list` to resolve ambiguous names. Each
+process can select its own agent while sharing the same saved login. A task with
+the credential can select any authorized agent on it. Use separate credentials
+when tasks need restricted access to different identities.
+
+A parent explicitly allowed to create specialists can run
+`commentary --agent agt_release agents create "Release notes" --purpose "Prepare the notes" --scope commentary.review.read --retry-key release-notes-42`.
+Reuse the retry key for the same request and use the returned specialist ID on
+the next command.
+
 ```bash
 commentary --profile team --json workspace list
 commentary --profile team --workspace ws_123 --json workspace get

@@ -5,6 +5,7 @@ import {
   abandonCommand,
   commentsCommand,
   loginCommand,
+  makeClient,
   nextCommentCommand,
   logoutCommand,
   openCommand,
@@ -193,6 +194,10 @@ export function buildProgram(runtime: CommandRuntime) {
       "Select a named stored credential; never falls back to the default login.",
     )
     .option("--workspace <id>", "Select a workspace within the credential's authority.")
+    .option(
+      "--agent <id-or-name>",
+      "Act as this agent on the current connection. Defaults to COMMENTARY_AGENT.",
+    )
     .option("--verbose", "Print verbose diagnostics, including live-event reconnect notices.")
     .option("--quiet", "Suppress non-essential human-readable output.")
     .option("--no-color", "Disable color output")
@@ -211,10 +216,64 @@ export function buildProgram(runtime: CommandRuntime) {
   addPackageCommands(program, runtime);
   addEngineeringCommands(program, runtime);
 
+  const agents = program
+    .command("agents")
+    .description("Discover and create agents on the current connection.");
+  agents
+    .command("list")
+    .description("List the agents this credential can use.")
+    .action(
+      wrap(runtime, async (options) => {
+        const client = await makeClient(runtime, { ...options, agent: "" });
+        const result = await client.listConnectionAgents();
+        if (options.json) runtime.stdout.write(JSON.stringify(result, null, 2) + "\n");
+        else if (!result.agents.length)
+          runtime.stdout.write("No registered agents on this connection.\n");
+        else
+          for (const agent of result.agents)
+            runtime.stdout.write(
+              `${agent.name ?? "Agent"}  ${agent.id}${agent.purpose ? `  ${agent.purpose}` : ""}\n`,
+            );
+      }),
+    );
+  agents
+    .command("create <name>")
+    .description("Create a specialist within the acting agent's permitted access.")
+    .option("--purpose <purpose>", "Describe the specialist's work.")
+    .option("--scope <scope>", "Repeat for each work permission to delegate.", collectOption)
+    .requiredOption("--retry-key <key>", "Reuse the same key when retrying the same creation.")
+    .action(async function (this: Command, name: string) {
+      const options = this.optsWithGlobals<
+        GlobalOptions & { purpose?: string; scope?: string[]; retryKey: string }
+      >();
+      const client = await makeClient(runtime, options);
+      const result = await client.createSpecialist({
+        name,
+        purpose: options.purpose,
+        scopes: options.scope ?? [],
+        retry: options.retryKey,
+      });
+      runtime.stdout.write(
+        options.json
+          ? JSON.stringify(result.body, null, 2) + "\n"
+          : `Specialist agent ${result.body.agentId}\n`,
+      );
+    });
+
   program
     .command("login")
     .description("Authenticate with Commentary.")
     .option("--scope <scope>", "Repeat scopes to replace default permissions.", collectOption)
+    .option(
+      "--scope-group <group>",
+      "Request permissions in a named group. Repeat to add groups.",
+      collectOption,
+    )
+    .option("--all-scopes", "Request every ordinary permission currently advertised by Commentary.")
+    .option(
+      "--choose-permissions",
+      "Choose permission groups in the browser during device approval.",
+    )
     .option(
       "--token <token>",
       "Store an existing API token instead of starting browser/device login.",

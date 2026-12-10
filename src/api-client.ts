@@ -30,16 +30,19 @@ import type {
 
 export type FetchLike = typeof fetch;
 
-type ApiClientOptions = {
+export type ApiClientOptions = {
   baseUrl: string;
   token?: string | null | undefined;
   workspaceId?: string | undefined;
+  actingAgentId?: string | undefined;
   fetchImpl?: FetchLike | undefined;
   onAuthRefresh?: ((failedAccessToken: string) => Promise<string | null>) | undefined;
 };
 
 type OAuthMetadata = {
   scopes_supported?: string[];
+  commentary_scope_groups?: Array<{ id: string; label: string; permissions: string[] }>;
+  commentary_device_browser_permissions_supported?: boolean;
   issuer: string;
   token_endpoint: string;
   device_authorization_endpoint: string;
@@ -65,6 +68,7 @@ export class CommentaryApiClient {
   readonly baseUrl: string;
   private token: string | null;
   private readonly workspaceId: string | undefined;
+  private readonly actingAgentId: string | undefined;
   private readonly fetchImpl: FetchLike;
   private readonly onAuthRefresh:
     | ((failedAccessToken: string) => Promise<string | null>)
@@ -74,6 +78,7 @@ export class CommentaryApiClient {
     this.baseUrl = options.baseUrl.replace(/\/$/, "");
     this.token = options.token ?? null;
     this.workspaceId = options.workspaceId;
+    this.actingAgentId = options.actingAgentId;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.onAuthRefresh = options.onAuthRefresh;
   }
@@ -255,7 +260,8 @@ export class CommentaryApiClient {
   async requestDeviceCode(input: {
     clientId: string;
     clientName: string;
-    scope: string;
+    scope?: string | undefined;
+    choosePermissions?: boolean | undefined;
     resource: string;
   }) {
     const metadata = await this.getOAuthMetadata();
@@ -272,9 +278,34 @@ export class CommentaryApiClient {
       body: {
         client_id: input.clientId,
         client_name: input.clientName,
-        scope: input.scope,
+        ...(input.choosePermissions ? { select_scopes: "browser" } : { scope: input.scope }),
         resource: input.resource,
       },
+    });
+  }
+
+  async listConnectionAgents() {
+    return this.rawJson<{
+      ok: boolean;
+      agents: Array<{ id: string; name?: string; purpose?: string; scopes: string[] }>;
+    }>("/api/v1/agents", { auth: true });
+  }
+
+  async createSpecialist(input: {
+    name: string;
+    purpose?: string | undefined;
+    scopes: string[];
+    retry: string;
+  }) {
+    return this.interactionRequest<{
+      ok: boolean;
+      agentId: string;
+      scopes: string[];
+      replayed: boolean;
+    }>("/api/v1/agents", {
+      method: "POST",
+      headers: { "Idempotency-Key": input.retry },
+      body: { name: input.name, purpose: input.purpose, scopes: input.scopes },
     });
   }
 
@@ -930,6 +961,7 @@ export class CommentaryApiClient {
       accept: init.accept ?? "application/json",
       ...init.headers,
       ...(init.auth && this.workspaceId ? { "X-Commentary-Workspace-Id": this.workspaceId } : {}),
+      ...(init.auth && this.actingAgentId ? { "X-Commentary-Agent-Id": this.actingAgentId } : {}),
     };
     let body: string | undefined;
     if (init.body !== undefined) {
