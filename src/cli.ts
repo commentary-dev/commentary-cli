@@ -227,22 +227,26 @@ export function buildProgram(runtime: CommandRuntime) {
     .action(
       wrap(runtime, async (options) => {
         const client = await makeClient(runtime, { ...options, agent: "" });
-        const result = await client.listConnectionAgents();
+        const result = await client.listAllConnectionAgents();
         if (options.json) runtime.stdout.write(JSON.stringify(result, null, 2) + "\n");
         else if (!result.agents.length)
           runtime.stdout.write("No registered agents on this connection.\n");
         else
           for (const agent of result.agents)
             runtime.stdout.write(
-              `${agent.name ?? "Agent"}  ${agent.id}${agent.purpose ? `  ${agent.purpose}` : ""}\n`,
+              `${agent.name ?? "Agent"}  ${agent.id}${agent.workspaceId ? `  ${agent.workspaceName ?? agent.workspaceId} (${agent.workspaceId})` : ""}${agent.purpose ? `  ${agent.purpose}` : ""}\n`,
             );
       }),
     );
   agents
     .command("create <name>")
-    .description("Create a specialist within the acting agent's permitted access.")
+    .description("Create an agent directly on an all-agents connection or delegate a specialist.")
     .option("--purpose <purpose>", "Describe the specialist's work.")
-    .option("--scope <scope>", "Repeat for each work permission to delegate.", collectOption)
+    .option(
+      "--scope <scope>",
+      "Repeat to grant particular scopes. Omit for all available scopes on an all-agents connection.",
+      collectOption,
+    )
     .requiredOption("--retry-key <key>", "Reuse the same key when retrying the same creation.")
     .action(async function (this: Command, name: string) {
       const options = this.optsWithGlobals<
@@ -252,13 +256,14 @@ export function buildProgram(runtime: CommandRuntime) {
       const result = await client.createSpecialist({
         name,
         purpose: options.purpose,
-        scopes: options.scope ?? [],
+        scopes: options.scope ?? ((options.agent ?? process.env.COMMENTARY_AGENT) ? [] : undefined),
+        workspaceId: options.workspace,
         retry: options.retryKey,
       });
       runtime.stdout.write(
         options.json
           ? JSON.stringify(result.body, null, 2) + "\n"
-          : `Specialist agent ${result.body.agentId}\n`,
+          : `Agent ${result.body.agentId}\n`,
       );
     });
 

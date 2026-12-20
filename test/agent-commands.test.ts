@@ -362,6 +362,101 @@ describe("agent HTTP v1 operations", () => {
 });
 
 describe("credential profiles", () => {
+  it("carries the requested workspace, Agent and scopes through device consent and verifies them before storing a credential", async () => {
+    const workspaceId = "workspace-eventflow";
+    const agentId = "agt_pm";
+    const scopes = ["commentary.workspaces.read", "commentary.review_packages.write"];
+    let approvedScopes = scopes.join(" ");
+    let approvedAgents = [
+      { id: agentId, name: "PM agent", workspaceId, workspaceName: "Event Flow", scopes },
+    ];
+    const requested: unknown[] = [];
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const pathname = new URL(String(url)).pathname;
+      if (pathname === "/oauth/device/code") {
+        requested.push(JSON.parse(String(init?.body)));
+        return new Response(
+          JSON.stringify({
+            device_code: "device",
+            user_code: "code",
+            verification_uri: "https://commentary.test/device",
+            verification_uri_complete: "https://commentary.test/device?user_code=code",
+            expires_in: 300,
+            interval: 0,
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }
+      if (pathname === "/oauth/token")
+        return new Response(
+          JSON.stringify({
+            access_token: "new-token",
+            refresh_token: "refresh",
+            expires_in: 3600,
+            scope: approvedScopes,
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      if (pathname === "/api/v1/agents")
+        return new Response(JSON.stringify({ ok: true, agents: approvedAgents }), {
+          headers: { "content-type": "application/json" },
+        });
+      if (pathname === "/api/v1/workspaces/" + workspaceId) {
+        expect(init?.headers).toMatchObject({ "X-Commentary-Agent-Id": agentId });
+        return new Response(JSON.stringify({ data: { id: workspaceId, name: "Event Flow" } }), {
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          device_authorization_endpoint: "https://commentary.test/oauth/device/code",
+          token_endpoint: "https://commentary.test/oauth/token",
+          scopes_supported: scopes,
+          commentary_device_browser_permissions_supported: true,
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    });
+    const args = [
+      "--base-url",
+      "https://commentary.test",
+      "--profile",
+      "eventflow",
+      "--workspace",
+      workspaceId,
+      "--agent",
+      agentId,
+      "login",
+      "--no-open",
+      "--choose-permissions",
+      "--scope",
+      scopes[0]!,
+      "--scope",
+      scopes[1]!,
+    ];
+    const run = () => runCli(args, { cwd, stdout, stderr, fetchImpl: fetchImpl as typeof fetch });
+    approvedScopes = scopes[0]!;
+    expect(await run()).toBe(3);
+    expect(await getStoredToken("https://commentary.test", "eventflow")).toBeNull();
+    approvedScopes = scopes.join(" ");
+    approvedAgents = [];
+    expect(await run()).toBe(3);
+    expect(await getStoredToken("https://commentary.test", "eventflow")).toBeNull();
+    approvedAgents = [
+      { id: agentId, name: "PM agent", workspaceId, workspaceName: "Event Flow", scopes },
+    ];
+    expect(await run()).toBe(0);
+    expect(requested[0]).toMatchObject({
+      select_scopes: "browser",
+      scope: scopes.join(" "),
+      workspace_id: workspaceId,
+      agent: agentId,
+    });
+    expect((await getStoredToken("https://commentary.test", "eventflow"))?.accessToken).toBe(
+      "new-token",
+    );
+  });
+
   it("validates requested scopes against metadata and replaces the default scope set", async () => {
     const metadata = {
       device_authorization_endpoint: "https://commentary.test/oauth/device/code",

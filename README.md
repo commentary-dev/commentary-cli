@@ -359,13 +359,16 @@ Default login now also requests `commentary.interactions.fulfillment`.
 ### Use several agents on one login
 
 Run `commentary login --choose-permissions` to choose permission groups or all
-available permissions in the browser. Select **Share this connection with named
-agents** and choose the agents to authorize. For a fixed request, use
-`--scope-group forms`, repeat `--scope` for individual permissions, or use
-`--all-scopes` to request all ordinary API permissions advertised by the server.
+available permissions in the browser. Choose **Use workspace agents** to
+authorize the agents for the workspaces you need. Use `--scope-group forms`,
+repeat `--scope` for individual permissions, or use `--all-scopes` to request
+all ordinary API permissions advertised by the server. These options can be
+combined with browser permission selection to start consent with the requested scopes.
+On supported servers, selecting **All permissions** covers future ordinary scopes.
 
 ```bash
 commentary login --profile team --choose-permissions
+commentary login --profile team --workspace ws_example --agent agt_example --all-scopes
 commentary --profile team agents list
 commentary --profile team --agent "Release reviewer" --json interaction list
 commentary --profile team --agent agt_docs --json inbox list
@@ -377,6 +380,14 @@ stable ID in automation and use `agents list` to resolve ambiguous names. Each
 process can select its own agent while sharing the same saved login. A task with
 the credential can select any authorized agent on it. Use separate credentials
 when tasks need restricted access to different identities.
+
+During device login, `--workspace` and `--agent` identify the intended target
+in the consent page and are verified before the new profile credential is saved.
+Login prints the granted scopes, available agents and their workspace access.
+If required scopes or a requested identity are unavailable, the command reports
+the missing access and preserves the previous stored credential.
+With `--json`, the initial device code remains on standard output and the
+verified access summary is written to standard error.
 
 A parent explicitly allowed to create specialists can run
 `commentary --agent agt_release agents create "Release notes" --purpose "Prepare the notes" --scope commentary.review.read --retry-key release-notes-42`.
