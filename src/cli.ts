@@ -34,6 +34,7 @@ import { addPackageCommands } from "./package-commands.js";
 import { addEngineeringCommands } from "./engineering-commands.js";
 import { addAgentCommands } from "./agent-commands.js";
 import { addWorkspaceWorkflowCommands } from "./workspace-workflow-commands.js";
+import { addCommunicationCommands } from "./communication-commands.js";
 import { PACKAGE_NAME, PACKAGE_VERSION } from "./constants.js";
 import { CliError, ExitCode, toErrorMessage } from "./errors.js";
 
@@ -211,6 +212,7 @@ export function buildProgram(runtime: CommandRuntime) {
   addDecisionAndFulfillmentCommands(program, runtime);
   addAgentCommands(program, runtime);
   addWorkspaceWorkflowCommands(program, runtime);
+  addCommunicationCommands(program, runtime);
   addProjectCommands(program, runtime);
   addAssuranceCommands(program, runtime);
   addPackageCommands(program, runtime);

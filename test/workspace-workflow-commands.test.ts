@@ -75,6 +75,99 @@ const result = (
 });
 
 describe("workspace workflow commands", () => {
+  it("authors guided pass notes and reads compact state with the selected workspace", async () => {
+    const payload = {
+      title: "Guided review",
+      introduction: "Start **here**.",
+      steps: [{ decisionId: "case_1", note: "Check the exact scope." }],
+    };
+    const created = await run(["decision", "pass", "create", "--stdin", ...retry], [{}], payload);
+    expect(created.status).toBe(0);
+    expect(created.requests[0]?.url.pathname).toBe("/api/v1/decision-passes");
+    expect(created.requests[0]?.body).toEqual({ ...payload, action: "create" });
+    expect(created.requests[0]?.headers.get("idempotency-key")).toBe("same-write");
+    const read = await run(["decision", "pass", "get", "pass_1", "--compact"]);
+    expect(read.status).toBe(0);
+    expect(read.requests[0]?.url.searchParams.get("view")).toBe("compact");
+    expect(read.requests[0]?.url.searchParams.get("id")).toBe("pass_1");
+  });
+  it("checks registered-agent messages through the scoped HTTP service", async () => {
+    const response = await run(
+      ["--agent", "agt_test", "messages", "check", "--decision", "case_1"],
+      [
+        {
+          body: {
+            data: { items: [{ deliveryId: "delivery_1" }], outcome: "events", hasMore: false },
+          },
+        },
+      ],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests[0]?.url.pathname).toBe("/api/v1/agents/me/messages");
+    expect(response.requests[0]?.url.searchParams.get("resourceId")).toBe("case_1");
+    expect(response.requests[0]?.headers.get("x-commentary-agent-id")).toBe("agt_test");
+    expect(response.output.data.items[0].deliveryId).toBe("delivery_1");
+  });
+
+  it("waits through an idle batch to return a relevant event and resumes its cursor", async () => {
+    const response = await run(
+      ["messages", "watch", "--review", "rev_1", "--timeout", "5s"],
+      [
+        { body: { data: { items: [], outcome: "idle", hasMore: false, nextCursor: "next" } } },
+        {
+          body: {
+            data: { items: [{ deliveryId: "delivery_2" }], outcome: "events", hasMore: false },
+          },
+        },
+      ],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests).toHaveLength(2);
+    expect(response.requests[1]?.url.searchParams.get("cursor")).toBe("next");
+    expect(response.requests[0]?.url.searchParams.get("runtimeId")).toBeTruthy();
+    expect(response.requests[1]?.url.searchParams.get("runtimeId")).toBe(
+      response.requests[0]?.url.searchParams.get("runtimeId"),
+    );
+    expect(response.output.data.items[0].deliveryId).toBe("delivery_2");
+  });
+
+  it("keeps checking a pass after a bounded empty continuation", async () => {
+    const response = await run(
+      ["messages", "wait", "--pass", "pass_1", "--timeout", "5s"],
+      [
+        { body: { data: { items: [], outcome: "events", hasMore: true, nextCursor: "next" } } },
+        {
+          body: {
+            data: { items: [{ deliveryId: "pass_delivery" }], outcome: "events", hasMore: false },
+          },
+        },
+      ],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests[0]?.url.searchParams.get("kind")).toBe("decision_pass");
+    expect(response.requests[1]?.url.searchParams.get("cursor")).toBe("next");
+    expect(response.output.data.items[0].deliveryId).toBe("pass_delivery");
+  });
+
+  it("reads scoped Knowledge suggestion communication diagnostics", async () => {
+    const result = await run(
+      ["messages", "status", "--suggestion", "suggestion_1"],
+      [{ body: { data: { pending: 2 } } }],
+    );
+    expect(result.status).toBe(0);
+    expect(result.requests[0]?.url.searchParams.get("kind")).toBe("knowledge_suggestion");
+    expect(result.requests[0]?.url.searchParams.get("resourceId")).toBe("suggestion_1");
+  });
+
+  it("acknowledges an exact delivery with a distinct native write operation", async () => {
+    const response = await run(
+      ["messages", "ack", "delivery_1"],
+      [{ body: { data: { acknowledged: true } } }],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests[0]?.method).toBe("POST");
+    expect(response.requests[0]?.body).toEqual({ action: "ack", deliveryId: "delivery_1" });
+  });
   it.each([
     [
       ["conversation", "list", ...knowledgeHost],

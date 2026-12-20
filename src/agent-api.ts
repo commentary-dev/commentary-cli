@@ -1,9 +1,13 @@
 /** Named HTTP v1 operations. Paths are resolved only by the API client. */
 export const AGENT_OPERATIONS = {
+  communicationRead: ["GET", "/agents/me/messages"],
+  communicationWrite: ["POST", "/agents/me/messages"],
   conversationRead: ["GET", "/conversations"],
   conversationWrite: ["POST", "/conversations"],
   decisionCaseRead: ["GET", "/decisions"],
   decisionCaseWrite: ["POST", "/decisions"],
+  decisionPassRead: ["GET", "/decision-passes"],
+  decisionPassWrite: ["POST", "/decision-passes"],
   knowledgeRead: ["GET", "/knowledge"],
   knowledgeWrite: ["POST", "/knowledge"],
   interactionRemind: ["PATCH", "/interactions/:interactionId"],
