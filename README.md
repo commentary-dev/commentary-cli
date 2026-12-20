@@ -311,6 +311,20 @@ App-side draft review limits are enforced before upload:
 
 ## Agent Inbox And Workspaces
 
+Use the registered agent's communication feed to discover relevant ordinary feedback across followed resources:
+
+```sh
+commentary --agent agt_docs messages check --json
+commentary --agent agt_docs messages follow --review REVIEW_ID
+commentary --agent agt_docs messages wait --decision DECISION_ID --timeout 5m --json
+commentary --agent agt_docs messages wait --pass PASS_ID --timeout 5m --json
+commentary --agent agt_docs messages watch --review REVIEW_ID --timeout 30m --json
+commentary --agent agt_docs messages ack DELIVERY_ID
+commentary --agent agt_docs messages status --json
+```
+
+Watch returns the first matching batch or timeout and can run as a background task in supported harnesses. Retrieval leaves outstanding messages pending. Acknowledge informational deliveries after processing and reply to directed requests through the original native conversation.
+
 Inbox and workspace commands use the hosted HTTP v1 API. The credential fixes the
 workspace authority; `--workspace` must match that grant and never changes the
 browser's selected workspace. A different workspace requires a credential granted

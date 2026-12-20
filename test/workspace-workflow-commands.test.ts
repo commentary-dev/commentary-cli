@@ -75,6 +75,73 @@ const result = (
 });
 
 describe("workspace workflow commands", () => {
+  it("checks registered-agent messages through the scoped HTTP service", async () => {
+    const response = await run(
+      ["--agent", "agt_test", "messages", "check", "--decision", "case_1"],
+      [
+        {
+          body: {
+            data: { items: [{ deliveryId: "delivery_1" }], outcome: "events", hasMore: false },
+          },
+        },
+      ],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests[0]?.url.pathname).toBe("/api/v1/agents/me/messages");
+    expect(response.requests[0]?.url.searchParams.get("resourceId")).toBe("case_1");
+    expect(response.requests[0]?.headers.get("x-commentary-agent-id")).toBe("agt_test");
+    expect(response.output.data.items[0].deliveryId).toBe("delivery_1");
+  });
+
+  it("waits through an idle batch to return a relevant event and resumes its cursor", async () => {
+    const response = await run(
+      ["messages", "watch", "--review", "rev_1", "--timeout", "5s"],
+      [
+        { body: { data: { items: [], outcome: "idle", hasMore: false, nextCursor: "next" } } },
+        {
+          body: {
+            data: { items: [{ deliveryId: "delivery_2" }], outcome: "events", hasMore: false },
+          },
+        },
+      ],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests).toHaveLength(2);
+    expect(response.requests[1]?.url.searchParams.get("cursor")).toBe("next");
+    expect(response.requests[0]?.url.searchParams.get("runtimeId")).toBeTruthy();
+    expect(response.requests[1]?.url.searchParams.get("runtimeId")).toBe(
+      response.requests[0]?.url.searchParams.get("runtimeId"),
+    );
+    expect(response.output.data.items[0].deliveryId).toBe("delivery_2");
+  });
+
+  it("keeps checking a pass after a bounded empty continuation", async () => {
+    const response = await run(
+      ["messages", "wait", "--pass", "pass_1", "--timeout", "5s"],
+      [
+        { body: { data: { items: [], outcome: "events", hasMore: true, nextCursor: "next" } } },
+        {
+          body: {
+            data: { items: [{ deliveryId: "pass_delivery" }], outcome: "events", hasMore: false },
+          },
+        },
+      ],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests[0]?.url.searchParams.get("kind")).toBe("decision_pass");
+    expect(response.requests[1]?.url.searchParams.get("cursor")).toBe("next");
+    expect(response.output.data.items[0].deliveryId).toBe("pass_delivery");
+  });
+
+  it("acknowledges an exact delivery with a distinct native write operation", async () => {
+    const response = await run(
+      ["messages", "ack", "delivery_1"],
+      [{ body: { data: { acknowledged: true } } }],
+    );
+    expect(response.status).toBe(0);
+    expect(response.requests[0]?.method).toBe("POST");
+    expect(response.requests[0]?.body).toEqual({ action: "ack", deliveryId: "delivery_1" });
+  });
   it.each([
     [
       ["conversation", "list", ...knowledgeHost],
