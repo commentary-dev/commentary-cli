@@ -6,6 +6,8 @@ export const AGENT_OPERATIONS = {
   conversationWrite: ["POST", "/conversations"],
   decisionCaseRead: ["GET", "/decisions"],
   decisionCaseWrite: ["POST", "/decisions"],
+  decisionPassRead: ["GET", "/decision-passes"],
+  decisionPassWrite: ["POST", "/decision-passes"],
   knowledgeRead: ["GET", "/knowledge"],
   knowledgeWrite: ["POST", "/knowledge"],
   interactionRemind: ["PATCH", "/interactions/:interactionId"],

@@ -18,6 +18,7 @@ type Options = GlobalOptions & {
   after?: string;
   at?: string;
   assigned?: boolean;
+  compact?: boolean;
   file?: string;
   stdin?: boolean;
   idempotencyKey?: string;
@@ -257,6 +258,42 @@ export function addWorkspaceWorkflowCommands(program: Command, runtime: CommandR
 }
 
 export function addDecisionCaseCommands(decision: Command, runtime: CommandRuntime) {
+  const passes = decision.command("pass").description("Author and read guided Decision passes.");
+  command(passes, "get", "Read the current guided pass, including exact revision status.")
+    .argument("<pass-id>")
+    .option("--compact", "Return current state without history or the full upcoming list.")
+    .action(async function (this: Command, id: string) {
+      const options = this.optsWithGlobals<Options>();
+      await request(runtime, options, "decisionPassRead", {
+        query: { id, view: options.compact ? "compact" : undefined },
+      });
+    });
+  retryPayload(
+    command(passes, "create", "Create a pass with ordered steps and optional Markdown notes."),
+  ).action(async function (this: Command) {
+    const options = this.optsWithGlobals<Options>();
+    const payload = await readAgentPayload(runtime, options, 48_000);
+    await request(runtime, options, "decisionPassWrite", {
+      body: { ...payload, action: "create" },
+      idempotencyKey: retryKey(options),
+    });
+  });
+  retryPayload(command(passes, "update", "Replace upcoming steps and explain the change."))
+    .argument("<pass-id>")
+    .requiredOption("--expected-version <number>", "Current guided pass version.")
+    .action(async function (this: Command, id: string) {
+      const options = this.optsWithGlobals<Options>();
+      const payload = await readAgentPayload(runtime, options, 48_000);
+      await request(runtime, options, "decisionPassWrite", {
+        body: {
+          ...payload,
+          action: "update",
+          id,
+          version: version(options.expectedVersion!, "--expected-version"),
+        },
+        idempotencyKey: retryKey(options),
+      });
+    });
   const cases = decision
     .command("case")
     .description("Read and contribute to workspace Decision cases.");
@@ -278,9 +315,11 @@ export function addDecisionCaseCommands(decision: Command, runtime: CommandRunti
     });
   command(cases, "get", "Read an authorized case and its current proposal.")
     .argument("<case-id>")
+    .option("--compact", "Return only the current case state and response summary.")
     .action(async function (this: Command, id: string) {
-      await request(runtime, this.optsWithGlobals<Options>(), "decisionCaseRead", {
-        query: { id },
+      const options = this.optsWithGlobals<Options>();
+      await request(runtime, options, "decisionCaseRead", {
+        query: { id, view: options.compact ? "compact" : undefined },
       });
     });
   retryPayload(command(cases, "create", "Create a Decision draft from exact terms.")).action(

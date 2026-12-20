@@ -75,6 +75,22 @@ const result = (
 });
 
 describe("workspace workflow commands", () => {
+  it("authors guided pass notes and reads compact state with the selected workspace", async () => {
+    const payload = {
+      title: "Guided review",
+      introduction: "Start **here**.",
+      steps: [{ decisionId: "case_1", note: "Check the exact scope." }],
+    };
+    const created = await run(["decision", "pass", "create", "--stdin", ...retry], [{}], payload);
+    expect(created.status).toBe(0);
+    expect(created.requests[0]?.url.pathname).toBe("/api/v1/decision-passes");
+    expect(created.requests[0]?.body).toEqual({ ...payload, action: "create" });
+    expect(created.requests[0]?.headers.get("idempotency-key")).toBe("same-write");
+    const read = await run(["decision", "pass", "get", "pass_1", "--compact"]);
+    expect(read.status).toBe(0);
+    expect(read.requests[0]?.url.searchParams.get("view")).toBe("compact");
+    expect(read.requests[0]?.url.searchParams.get("id")).toBe("pass_1");
+  });
   it("checks registered-agent messages through the scoped HTTP service", async () => {
     const response = await run(
       ["--agent", "agt_test", "messages", "check", "--decision", "case_1"],

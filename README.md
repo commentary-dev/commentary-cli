@@ -513,7 +513,16 @@ commentary --workspace WS --json decision case contribute CASE --expected-versio
 commentary --workspace WS --json decision case wait CASE --outcome --revision 3 --timeout 60
 commentary --workspace WS --json decision case report CASE --expected-version 5 --file fulfillment.json --idempotency-key report-1
 commentary --workspace WS --json decision case report-effect CASE --expected-version 6 --file effect-report.json --idempotency-key report-effect-1
+commentary --workspace WS --json decision pass create --file pass.json --idempotency-key create-pass-1
+commentary --workspace WS --json decision pass get PASS --compact
+commentary --workspace WS --json decision pass update PASS --expected-version 2 --file updated-pass.json --idempotency-key update-pass-2
 ```
+
+The pass JSON provides a title, ordered `steps` with Decision IDs and optional
+`waitFor` and Markdown `note`, and an optional Markdown `introduction`.
+The update replaces upcoming steps and requires a reason. Use
+`messages wait --pass PASS` to discover communication without repeatedly
+reading complete Decision histories.
 
 Use the returned version and revision, rather than the example values. Creation
 saves a draft with `terms`. Claim authority for follow-through from the committed
