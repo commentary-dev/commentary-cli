@@ -133,6 +133,16 @@ describe("workspace workflow commands", () => {
     expect(response.output.data.items[0].deliveryId).toBe("pass_delivery");
   });
 
+  it("reads scoped Knowledge suggestion communication diagnostics", async () => {
+    const result = await run(
+      ["messages", "status", "--suggestion", "suggestion_1"],
+      [{ body: { data: { pending: 2 } } }],
+    );
+    expect(result.status).toBe(0);
+    expect(result.requests[0]?.url.searchParams.get("kind")).toBe("knowledge_suggestion");
+    expect(result.requests[0]?.url.searchParams.get("resourceId")).toBe("suggestion_1");
+  });
+
   it("acknowledges an exact delivery with a distinct native write operation", async () => {
     const response = await run(
       ["messages", "ack", "delivery_1"],

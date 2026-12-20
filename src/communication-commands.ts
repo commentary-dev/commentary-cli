@@ -10,6 +10,7 @@ type Options = GlobalOptions & {
   decision?: string;
   pass?: string;
   knowledge?: string;
+  suggestion?: string;
   draft?: string;
   project?: string;
   interaction?: string;
@@ -25,6 +26,7 @@ function scope(options: Options) {
     ["decisions", options.decision],
     ["decision_pass", options.pass],
     ["knowledge", options.knowledge],
+    ["knowledge_suggestion", options.suggestion],
     ["draft_review", options.draft],
     ["project", options.project],
     ["interaction", options.interaction],
@@ -41,7 +43,8 @@ function scoped(command: Command) {
     .option("--review <id>")
     .option("--decision <id>")
     .option("--pass <id>")
-    .option("--knowledge <id>")
+    .option("--knowledge <id>", "Knowledge workspace ID.")
+    .option("--suggestion <id>", "Exact Knowledge suggestion ID.")
     .option("--draft <id>")
     .option("--project <id>")
     .option("--interaction <id>")
@@ -144,9 +147,23 @@ export function addCommunicationCommands(program: Command, runtime: CommandRunti
             page.outcome === "canceled" ||
             Date.now() >= deadline
           ) {
-            writeAgentResponse(runtime, options, response);
+            const timedOut =
+              action !== "check" &&
+              !page.items?.length &&
+              !page.hasMore &&
+              page.outcome !== "canceled" &&
+              Date.now() >= deadline;
+            writeAgentResponse(
+              runtime,
+              options,
+              timedOut
+                ? { ...response, body: { ...response.body, data: { ...page, outcome: "timeout" } } }
+                : response,
+            );
             return;
           }
+          if (page.hasMore && (!page.nextCursor || page.nextCursor === cursor))
+            throw new CliError("Communication continuation did not advance.", ExitCode.Server);
           cursor = page.nextCursor;
         }
       } finally {
@@ -169,18 +186,19 @@ export function addCommunicationCommands(program: Command, runtime: CommandRunti
       },
     );
   for (const action of ["following", "status"] as const)
-    group
-      .command(action)
-      .description("Inspect authorized communication state.")
-      .action(async function (this: Command) {
+    scoped(group.command(action).description("Inspect authorized communication state.")).action(
+      async function (this: Command) {
         const options = this.optsWithGlobals<Options>(),
           client = await makeClient(runtime, options);
         writeAgentResponse(
           runtime,
           options,
-          await client.agentOperation("communicationRead", { query: { action } }),
+          await client.agentOperation("communicationRead", {
+            query: { action, ...scope(options) },
+          }),
         );
-      });
+      },
+    );
   for (const action of ["ack", "failure"] as const)
     group
       .command(action)

@@ -318,6 +318,7 @@ commentary --agent agt_docs messages check --json
 commentary --agent agt_docs messages follow --review REVIEW_ID
 commentary --agent agt_docs messages wait --decision DECISION_ID --timeout 5m --json
 commentary --agent agt_docs messages wait --pass PASS_ID --timeout 5m --json
+commentary --agent agt_docs messages status --suggestion SUGGESTION_ID --json
 commentary --agent agt_docs messages watch --review REVIEW_ID --timeout 30m --json
 commentary --agent agt_docs messages ack DELIVERY_ID
 commentary --agent agt_docs messages status --json
