@@ -48,6 +48,17 @@ function bounded(value: unknown, depth = 0, budget = { nodes: 0 }) {
   }
 }
 
+export async function readMarkdown(runtime: CommandRuntime, file: string) {
+  const location = path.resolve(runtime.cwd, file);
+  const info = await stat(location).catch(() => null);
+  if (!info?.isFile() || info.size > 1024 * 1024)
+    throw new CliError("Provide a Markdown file up to 1 MiB.", ExitCode.Usage);
+  const text = await readFile(location, "utf8");
+  bounded(text);
+  if (!text.trim()) throw new CliError("Markdown cannot be blank.", ExitCode.Validation);
+  return text;
+}
+
 export async function readProjectPayload(
   runtime: CommandRuntime,
   options: { file?: string; stdin?: boolean },

@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { Option, type Command } from "commander";
-import type { AgentOperation, AgentRequest } from "./agent-api.js";
+import type { AgentOperation, AgentRequest, ReviewDecisionOrigin } from "./agent-api.js";
 import { readAgentPayload, writeAgentResponse } from "./agent-command-helpers.js";
 import { makeClient, type CommandRuntime, type GlobalOptions } from "./commands.js";
 import { CliError, ExitCode } from "./errors.js";
@@ -294,6 +294,48 @@ export function addDecisionCaseCommands(decision: Command, runtime: CommandRunti
         idempotencyKey: retryKey(options),
       });
     });
+  retryPayload(
+    command(
+      decision,
+      "agreement",
+      "Create a native Decision draft for one exact plan and its expectations.",
+    ),
+    false,
+  )
+    .argument("<reviewId>")
+    .requiredOption("--revision <id>", "Exact Review publication.")
+    .option("--open", "Open the Decision immediately.")
+    .action(async function (this: Command, reviewId: string) {
+      const options = this.optsWithGlobals<Options & { open?: boolean }>();
+      const revision = options.revision!;
+      if ([reviewId, revision].some((value) => !/^\S{1,180}$/u.test(value)))
+        throw new CliError("Use exact Decision origin IDs up to 180 characters.", ExitCode.Usage);
+      const origin: ReviewDecisionOrigin = { surface: "plan-agreement", reviewId, revision };
+      await request(runtime, options, "decisionCaseWrite", {
+        idempotencyKey: retryKey(options),
+        body: {
+          action: "create",
+          open: options.open ?? false,
+          terms: {
+            question: "Agree to this plan?",
+            context: "Review " + reviewId,
+            start: "approve",
+            origin,
+            proposalId: "plan",
+            alternatives: [
+              {
+                id: "plan",
+                title: "Agree",
+                terms:
+                  "Agree to the plan, Intent and included expectations in Review revision " +
+                  revision +
+                  ".",
+              },
+            ],
+          },
+        },
+      });
+    });
   const cases = decision
     .command("case")
     .description("Read and contribute to workspace Decision cases.");
@@ -322,16 +364,20 @@ export function addDecisionCaseCommands(decision: Command, runtime: CommandRunti
         query: { id, view: options.compact ? "compact" : undefined },
       });
     });
-  retryPayload(command(cases, "create", "Create a Decision draft from exact terms.")).action(
-    async function (this: Command) {
-      const options = this.optsWithGlobals<Options>();
-      const payload = await readAgentPayload(runtime, options, 95_000);
-      await request(runtime, options, "decisionCaseWrite", {
-        body: { ...payload, action: "create", open: false },
-        idempotencyKey: retryKey(options),
-      });
-    },
-  );
+  retryPayload(
+    command(
+      cases,
+      "create",
+      "Create a Decision draft from exact terms, including origin and ordered comparison alternatives.",
+    ),
+  ).action(async function (this: Command) {
+    const options = this.optsWithGlobals<Options>();
+    const payload = await readAgentPayload(runtime, options, 95_000);
+    await request(runtime, options, "decisionCaseWrite", {
+      body: { ...payload, action: "create", open: false },
+      idempotencyKey: retryKey(options),
+    });
+  });
   retryPayload(command(cases, "import", "Import or update a register of Decision drafts.")).action(
     async function (this: Command) {
       const options = this.optsWithGlobals<Options>();

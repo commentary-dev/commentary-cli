@@ -81,6 +81,12 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
     const command = parent
       .command(words.at(-1)!)
       .description(`${operation.operationId}; scopes: ${operation.scopes.join(", ")}.`);
+    if (operation.operationId === "requestReviewAgentAssessment")
+      command
+        .option("--baseline <revision>", "Exact assessment baseline.")
+        .option("--criterion <id...>", "Agreed criterion IDs.")
+        .option("--profile-version <id>", "Original Profile version.")
+        .option("--binding <id>", "Original Profile binding.");
     const params = [...operation.path.matchAll(/\{(\w+)\}/gu)].map((match) => match[1]!);
     const schema = catalogInput(operation.inputSchema);
     const fields = Object.keys(schema.properties!).filter((key) => !params.includes(key));
@@ -168,6 +174,22 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
                 ? options.tracker!
                 : String(args[position++]);
       let body = payload ? await readProjectPayload(runtime, options) : {};
+      if (
+        operation.operationId === "requestReviewAgentAssessment" &&
+        (options.baseline || options.criterion || options.profileVersion || options.binding)
+      ) {
+        if (body.selection !== undefined)
+          throw new CliError(
+            "Supply selection in the payload or with flags, once.",
+            ExitCode.Usage,
+          );
+        body.selection = {
+          baselineRevisionId: options.baseline,
+          criterionIds: options.criterion,
+          profileVersionId: options.profileVersion,
+          bindingId: options.binding,
+        };
+      }
       if (body.kind === "commentary_tracker" && fields.includes("contract"))
         body = { contract: body };
       if (body.kind === "commentary_tracker_export" && fields.includes("bundle"))
@@ -259,6 +281,7 @@ export function addProjectCommands(program: Command, runtime: CommandRuntime) {
       } catch (error) {
         if (!(error instanceof CliError)) throw error;
         if (
+          operation.family !== "commentary_assessments" &&
           operation.method !== "GET" &&
           ["precondition_failed", "version_conflict"].includes(error.code ?? "")
         ) {

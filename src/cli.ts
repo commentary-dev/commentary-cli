@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { addAssuranceCommands } from "./assurance-commands.js";
 import { addReviewCollaborationCommands } from "./review-collaboration-commands.js";
 import { Command, Option } from "commander";
@@ -833,6 +834,30 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
   const runtime = runtimeFromOptions(options);
   const program = buildProgram(runtime);
   try {
+    if (argv.includes("--json") && (argv.includes("--help") || argv.includes("-h"))) {
+      const configure = (command: Command) => {
+        // Commander appends human examples after the formatter returns.
+        if (command instanceof EventEmitter) command.removeAllListeners("afterHelp");
+        command.configureHelp({
+          formatHelp: (item, helper) =>
+            JSON.stringify({
+              ok: true,
+              command: helper.commandUsage(item),
+              description: item.description(),
+              options: helper.visibleOptions(item).map((option) => ({
+                flags: option.flags,
+                description: option.description,
+                required: option.mandatory,
+              })),
+              commands: helper
+                .visibleCommands(item)
+                .map((child) => ({ name: child.name(), description: child.description() })),
+            }) + "\n",
+        });
+        command.commands.forEach(configure);
+      };
+      configure(program);
+    }
     await program.parseAsync(argv, { from: "user" });
     return ExitCode.Ok;
   } catch (error) {
@@ -846,6 +871,9 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
     if (commanderError.code?.startsWith("commander.")) {
       if (
         [
+          "assessments",
+          "expectations",
+          "assurance",
           "changes",
           "project",
           "tracker",
@@ -868,6 +896,9 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "assessments",
+          "expectations",
+          "assurance",
           "changes",
           "project",
           "tracker",
@@ -896,6 +927,9 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "assessments",
+          "expectations",
+          "assurance",
           "changes",
           "project",
           "tracker",

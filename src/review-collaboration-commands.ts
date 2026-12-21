@@ -4,6 +4,54 @@ import { readAgentPayload } from "./agent-command-helpers.js";
 import { writeJson, writeText } from "./output.js";
 import { CliError, ExitCode } from "./errors.js";
 import type { ReviewRef } from "./types.js";
+
+export function roomOptions(command: Command) {
+  command
+    .option("--cite <json>", "Exact ReviewRoomCitation JSON object.")
+    .option("--request-agent <id>", "Mention one agent on a cited work message.")
+    .option("--reply-to <id>", "Return a draft against the original work request.")
+    .option("--work-kind <kind>", "contribute, challenge, investigate or synthesize.");
+}
+export function roomPayload(options: Record<string, unknown>, body: Record<string, unknown>) {
+  if (!options.cite && !options.requestAgent && !options.replyTo && !options.workKind) return;
+  if (typeof options.cite !== "string" || body.citations !== undefined || body.action !== "send")
+    throw new CliError("Use --cite once on a send payload without citations.", ExitCode.Usage);
+  let target: unknown;
+  try {
+    target = JSON.parse(options.cite);
+  } catch {
+    throw new CliError("--cite requires a JSON citation.", ExitCode.Usage);
+  }
+  body.citations = [target];
+  if (!options.requestAgent && !options.replyTo && !options.workKind) return;
+  if (
+    Boolean(options.requestAgent) === Boolean(options.replyTo) ||
+    body.work !== undefined ||
+    body.mentions !== undefined ||
+    typeof body.message !== "string" ||
+    !body.thread ||
+    !["contribute", "challenge", "investigate", "synthesize"].includes(String(options.workKind))
+  )
+    throw new CliError(
+      "Supply thread, message, --work-kind and one of --request-agent or --reply-to. Omit work and mentions.",
+      ExitCode.Usage,
+    );
+  if (options.requestAgent) {
+    body.mentions = [options.requestAgent];
+    body.message = String(options.workKind) + ": " + body.message;
+  } else {
+    body.mentions = [];
+    body.work = {
+      phase: "draft",
+      kind: options.workKind,
+      target,
+      requestId: options.replyTo,
+      title: body.title,
+      body: body.message,
+    };
+    delete body.title;
+  }
+}
 export function addReviewCollaborationCommands(program: Command, runtime: CommandRuntime) {
   const group = program
     .command("collaboration")

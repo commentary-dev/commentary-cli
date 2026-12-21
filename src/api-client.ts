@@ -888,6 +888,23 @@ export class CommentaryApiClient {
     return this.rawJson<T>(pathOrUrl, { ...init, auth: true });
   }
 
+  private containsCredential(value: unknown): boolean {
+    if (!this.token) return false;
+    if (typeof value === "string")
+      return (
+        value === this.token ||
+        value.includes("Bearer " + this.token) ||
+        (this.token.length >= 8 && value.includes(this.token))
+      );
+    return Boolean(
+      value &&
+      typeof value === "object" &&
+      Object.entries(value).some(
+        ([key, child]) => this.containsCredential(key) || this.containsCredential(child),
+      ),
+    );
+  }
+
   private async interactionRequest<T>(
     pathOrUrl: string,
     init: {
@@ -899,10 +916,31 @@ export class CommentaryApiClient {
     } = {},
   ): Promise<InteractionResponse<T>> {
     const response = await this.doFetch(pathOrUrl, { ...init, auth: true });
+    const version = response.headers.get("x-commentary-contract-version");
+    if (
+      response.ok &&
+      init.headers?.["X-Commentary-Contract-Version"] &&
+      version &&
+      version !== init.headers["X-Commentary-Contract-Version"]
+    )
+      throw new CliError(
+        "Server contract mismatch. Confirm the endpoint before retrying.",
+        ExitCode.Validation,
+        { code: "capability_unsupported" },
+      );
     const contentType = response.headers.get("content-type") ?? "";
     const payload = contentType.includes("application/json")
       ? ((await response.json()) as unknown)
       : null;
+    if (
+      this.token &&
+      this.containsCredential([
+        payload,
+        response.headers.get("etag"),
+        response.headers.get("x-correlation-id"),
+      ])
+    )
+      throw new CliError("Server echoed a credential. Response withheld.", ExitCode.Safety);
     if (!response.ok)
       this.throwPayloadError(response.status, payload, response.headers.get("retry-after"));
     return {
@@ -1009,7 +1047,9 @@ export class CommentaryApiClient {
         throw error;
       }
       throw new CliError(
-        error instanceof Error ? error.message : "Network request failed.",
+        error instanceof Error && !this.containsCredential(error.message)
+          ? error.message
+          : "Network request failed.",
         ExitCode.Network,
       );
     }
