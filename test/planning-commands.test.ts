@@ -547,3 +547,31 @@ it("sends a formal focused request through the explicitly authorized native endp
   expect(invalid.code).not.toBe(0);
   expect(invalid.calls).toHaveLength(0);
 });
+
+it("preserves exact evidence support rows without inventing nested Review URLs", async () => {
+  const items = [
+    {
+      requirementRevisionId: "criterion1",
+      claimRevisionIds: [],
+      evidenceRevisionIds: ["evidence1"],
+      state: "supported",
+      gaps: [],
+    },
+  ];
+  const result = await invoke(
+    ["reviews", "expectations", "support", "r", "--revision-id", "v1"],
+    {},
+    { items, records: [] },
+  );
+  expect(result.code, result.err).toBe(0);
+  const data = JSON.parse(result.out).data;
+  expect(data.items).toEqual(items);
+  expect(data.canonicalUrl).toBe("https://commentary.test/review/collection/r");
+  const version = { manifestVersion: 1, sessionId: "r", revisionId: "v1", targets: [] };
+  const revisions = await invoke(["reviews", "versions", "list", "r"], {}, { items: [version] });
+  expect(revisions.code, revisions.err).toBe(0);
+  expect(JSON.parse(revisions.out).data.items[0]).toMatchObject({
+    ...version,
+    canonicalUrl: "https://commentary.test/review/collection/r?sessionRevision=v1",
+  });
+});

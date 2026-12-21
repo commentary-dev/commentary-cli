@@ -611,15 +611,18 @@ function reviewUrlResponse(
   params: Record<string, string>,
   workspace?: string,
 ) {
-  const withUrl = (value: unknown): unknown => {
+  const withUrl = (value: unknown, nested = false): unknown => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
     const record = value as Record<string, unknown>;
     if (typeof record.canonicalUrl === "string") return record;
     let relative: string | undefined;
     if (family === "commentary_reviews") {
       const id =
-        params.reviewId ??
-        (typeof record.id === "string" && record.subject ? record.id : undefined);
+        (!nested ? params.reviewId : undefined) ??
+        (typeof record.id === "string" && record.subject ? record.id : undefined) ??
+        (typeof record.sessionId === "string" && record.manifestVersion
+          ? record.sessionId
+          : undefined);
       const revision = record.revisionId;
       if (id)
         relative = `/review/collection/${encodeURIComponent(id)}${typeof revision === "string" ? `?${new URLSearchParams({ sessionRevision: revision })}` : ""}`;
@@ -654,7 +657,9 @@ function reviewUrlResponse(
     }
     return {
       ...record,
-      ...(Array.isArray(record.items) ? { items: record.items.map(withUrl) } : {}),
+      ...(Array.isArray(record.items)
+        ? { items: record.items.map((item) => withUrl(item, true)) }
+        : {}),
       ...(relative ? { canonicalUrl: new URL(relative, baseUrl).href } : {}),
     };
   };
