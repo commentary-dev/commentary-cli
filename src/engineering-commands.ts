@@ -59,6 +59,8 @@ const names: Record<string, string[]> = {
 };
 
 const reviewNames: Record<string, string[]> = {
+  plan_tracking: ["tracking", "get"],
+  plan_tracking_save: ["tracking", "save"],
   comparison: ["comparison", "list"],
   expectations: ["expectations", "get"],
   versions: ["versions", "list"],
@@ -118,6 +120,8 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
       publishReviewComparison:
         "Publish alternative (inputs for synthesis), dimension, evaluation or withdrawal. Revise with previous and reason.",
       requestReviewResponse: "Request a native response on the selected Review.",
+      requestReviewPlanningWork:
+        "Request focused contribution, challenge, investigation or synthesis with an exact target, thread and recipient. Explicit Interaction creation consent is required.",
       readReviewRoom:
         "Read a conversation, Expectations & evidence, invitations, or an authorized source passage at an exact Review revision.",
       writeReviewRoom:

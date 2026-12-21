@@ -1353,7 +1353,8 @@ cli reviews get r --revision-id v2 --include-intent true --include-plan true
 cli reviews publish r --file revision.yaml --guide examples/planning-guide.md --etag "$ETAG" --idempotency-key change-1
 cli reviews plan compare r --from v2 --revision-id v3
 cli reviews plan step r --revision-id v3 --step send
-cli reviews plan map r --revision-id v3 --step send --tracker t --record row
+cli reviews plan progress r --revision-id v3
+cli reviews plan map r --revision-id v3 --mapping-version 0 --step send --tracker t --record row --idempotency-key link-send
 cli reviews comparison publish r --file contribution.yaml --idempotency-key option-1
 cli reviews comparison list r --revision-ids '["a1","b1"]'
 cli reviews plan baseline r --revision-id v3
@@ -1370,17 +1371,25 @@ endpoint, select a compatible server. On a lost response retry the identical
 body, key and ETag. On a stale edit read the current revision, reconcile and
 use a new key. Never replace an inaccessible historical pin with a newer one.
 
-The map command pairs an exact step with a current authorized Tracker record
-in local JSON. Use `tracker records create` or `tracker records update` for
-schema-defined values. Saving or removing the Guide mapping requires the app.
+Read `reviews plan progress` for the exact mapping revision and authorized
+execution status. `reviews plan map` saves the link to an existing record,
+`reviews plan track` creates a checklist for selected steps, and
+`reviews plan unmap` removes links. Reuse the exact retry key and mapping
+revision for a lost response. Continue editing record values through the
+native Tracker commands. Review edit access and Tracker scopes are required.
 Use `reviews work link` for its supported action or finding references.
 
 For a focused conversation use `reviews room write r --file message.json` with
 a send payload containing revision, thread, message and retry. Add
 `--cite '{"kind":"planning","revision":"v3","resource":"step","entry":"send"}'`
 and `--request-agent agt_critic --work-kind challenge` for a cited mention.
-HTTP v1 accepts structured drafts only on reply. Start a formal work request
-in the app. Reply in the original thread with the same citation and kind,
+For a formal focused request, a human may use the app or an authorized agent
+with explicit Interaction creation consent may use `reviews room request r
+--file request.json --idempotency-key ask-1`. Include revision, thread, message,
+citations, recipientId and work with phase request, kind and exact target.
+The request is delivered through native communication; the dedicated responder
+is still triggered only by eligible human messages. Reply in the original
+thread with the same citation and kind,
 `--reply-to MESSAGE_ID`, a title and message, and a fresh retry ID. For a cell,
 supply the option revision as entry and the dimension revision as dimension.
 For a criterion include entryRevision. Use the existing `messages check`,

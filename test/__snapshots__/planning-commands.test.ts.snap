@@ -188,16 +188,28 @@ exports[`snapshots discoverable JSON help without credentials or requests > revi
       "name": "check",
     },
     {
+      "description": "Read native execution progress and the current mapping revision for an exact plan.",
+      "name": "progress",
+    },
+    {
+      "description": "Link one plan step to an authorized native Tracker record.",
+      "name": "map",
+    },
+    {
+      "description": "Create a checklist Tracker for the selected plan steps.",
+      "name": "track",
+    },
+    {
+      "description": "Remove the native Tracker mapping from the selected plan steps.",
+      "name": "unmap",
+    },
+    {
       "description": "Compare two exact publications, preserving both native records.",
       "name": "compare",
     },
     {
       "description": "Read one exact step.",
       "name": "step",
-    },
-    {
-      "description": "Pair an exact step with an authorized Tracker record locally. Does not save a Guide link.",
-      "name": "map",
     },
     {
       "description": "Read the baseline, Intent and plan for an exact publication.",

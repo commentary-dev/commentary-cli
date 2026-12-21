@@ -405,61 +405,91 @@ it("runs the local two-actor candidate example against the CLI request schemas",
   }
 });
 
-it("pairs a native record locally and rejects a different record", async () => {
+it("persists exact native Tracker mappings and reads authorized progress", async () => {
+  const common = ["reviews", "plan"];
   const args = [
-    "reviews",
-    "plan",
+    ...common,
     "map",
     "r",
     "--revision-id",
     "v1",
+    "--mapping-version",
+    "0",
     "--step",
     "s",
     "--tracker",
     "t",
     "--record",
     "row",
+    "--idempotency-key",
+    "map-1",
   ];
-  const read = (id: string) => (url: URL) =>
-    url.pathname.endsWith("/reviews/r")
-      ? {
-          id: "r",
-          revisionId: "v1",
-          baseline: {
-            revisionId: "v1",
-            selection: [],
-            manifestSha256: sha256,
-            expectations: null,
-            status: "proposed",
-          },
-          plan: {
-            title: "Plan",
-            narrative: "Send",
-            steps: [{ id: "s", title: "Send", description: "Send invitations" }],
-          },
-        }
-      : {
-          id,
-          trackerId: "t",
-          version: 1,
-          orderKey: "a",
-          archived: false,
-          values: {},
-          schemaRevisionId: "schema",
-          auditActor: { id: "u", type: "user", workspaceId: "w" },
-          createdAt: "2026-01-01T00:00:00Z",
-          updatedAt: "2026-01-01T00:00:00Z",
-        };
-  const r = await invoke(args, {}, read("row"));
+  const r = await invoke(args, {}, { version: 1 });
   expect(r.code, r.err).toBe(0);
-  expect(r.calls.map((call) => call.method)).toEqual(["GET", "GET"]);
-  expect(JSON.parse(r.out).data).toMatchObject({
-    citation: { entry: "s", revision: "v1" },
-    record: { id: "row" },
+  expect(r.calls).toHaveLength(1);
+  expect(r.calls[0]?.method).toBe("POST");
+  expect(r.calls[0]?.url.pathname).toBe("/api/v1/reviews/r/tracking");
+  expect(r.calls[0]?.headers.get("idempotency-key")).toBe("map-1");
+  expect(r.calls[0]?.body).toEqual({
+    revision: "v1",
+    version: 0,
+    mode: "link",
+    steps: ["s"],
+    trackerId: "t",
+    recordId: "row",
   });
-  expect((await invoke(args, {}, read("another"))).code).not.toBe(0);
+  expect(JSON.parse(r.out).data).toEqual({ version: 1 });
+  const progress = {
+    version: 1,
+    rows: [{ step: "s", status: "Incomplete", complete: false, trackerId: "t", recordId: "row" }],
+    tracked: 1,
+    complete: 0,
+  };
+  const read = await invoke([...common, "progress", "r", "--revision-id", "v1"], {}, progress);
+  expect(read.code, read.err).toBe(0);
+  expect(read.calls[0]?.url.searchParams.get("revision")).toBe("v1");
+  expect(JSON.parse(read.out).data).toEqual(progress);
+  for (const [action, mode] of [
+    ["track", "create"],
+    ["unmap", "remove"],
+  ]) {
+    const result = await invoke(
+      [
+        ...common,
+        action!,
+        "r",
+        "--revision-id",
+        "v1",
+        "--mapping-version",
+        "1",
+        "--step",
+        "s",
+        "other",
+        "--idempotency-key",
+        "mapping-" + action,
+      ],
+      {},
+      { version: 2 },
+    );
+    expect(result.code, result.err).toBe(0);
+    expect(result.calls[0]?.body).toEqual({
+      revision: "v1",
+      version: 1,
+      mode,
+      steps: ["s", "other"],
+    });
+  }
+  const stale = await invoke(
+    args,
+    {},
+    { code: "precondition_failed", message: "Tracking changed." },
+    412,
+  );
+  expect(stale.code).toBe(ExitCode.StaleRevision);
+  const invalid = await invoke(args.map((value) => (value === "0" ? "-1" : value)));
+  expect(invalid.code).not.toBe(0);
+  expect(invalid.calls).toHaveLength(0);
 });
-
 it("replays the same publication after an unknown outcome without changing headers or selection", async () => {
   const args = ["reviews", "publish", "r", ...conditional];
   const body = { targets, selection: [pin] };
@@ -487,4 +517,33 @@ it("keeps root and Decision examples out of JSON help", async () => {
     const r = await invoke([...args, "--help"]);
     expect(JSON.parse(r.out)).toMatchObject({ ok: true, commands: expect.any(Array) });
   }
+});
+
+it("sends a formal focused request through the explicitly authorized native endpoint", async () => {
+  const target = { kind: "planning", resource: "step", revision: "v1", entry: "step1" };
+  const input = {
+    revision: "v1",
+    thread: "thread1",
+    message: "Check the proposed step",
+    citations: [target],
+    recipientId: "agent2",
+    work: { phase: "request", kind: "challenge", target },
+  };
+  const args = [
+    "reviews",
+    "room",
+    "request",
+    "r",
+    "--stdin",
+    "--idempotency-key",
+    "focused-request",
+  ];
+  const result = await invoke(args, input, { id: "request1" });
+  expect(result.code, result.err).toBe(0);
+  expect(result.calls[0]?.url.pathname).toBe("/api/v1/reviews/r/room/requests");
+  expect(result.calls[0]?.body).toEqual(input);
+  expect(result.calls[0]?.headers.get("idempotency-key")).toBe("focused-request");
+  const invalid = await invoke(args, { ...input, work: { ...input.work, phase: "draft" } });
+  expect(invalid.code).not.toBe(0);
+  expect(invalid.calls).toHaveLength(0);
 });

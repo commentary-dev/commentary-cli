@@ -112,14 +112,91 @@ export function addPlanningCommands(reviews: Command, runtime: CommandRuntime) {
       validateProjectInput("getAssuranceCapabilitiesOutput", result.body);
       writeAgentResponse(runtime, options, result);
     });
-  for (const action of ["compare", "step", "map", "baseline", "coverage"] as const) {
+  plan
+    .command("progress")
+    .description(
+      "Read native execution progress and the current mapping revision for an exact plan.",
+    )
+    .argument("<reviewId>")
+    .requiredOption("--revision-id <id>", "Exact Review publication.")
+    .action(async function (this: Command, reviewId: string) {
+      const options = this.optsWithGlobals<GlobalOptions & { revisionId: string }>();
+      const query = { revision: options.revisionId };
+      validateProjectInput("getReviewPlanTrackingInput", { reviewId, ...query });
+      const client = await makeClient(runtime, options);
+      const result = await client.projectOperation("getReviewPlanTracking", {
+        params: { reviewId },
+        query,
+        signal: runtime.signal,
+      });
+      validateProjectInput("getReviewPlanTrackingOutput", result.body);
+      writeAgentResponse(runtime, options, result);
+    });
+  for (const action of ["map", "track", "unmap"] as const) {
+    const command = plan
+      .command(action)
+      .description(
+        {
+          map: "Link one plan step to an authorized native Tracker record.",
+          track: "Create a checklist Tracker for the selected plan steps.",
+          unmap: "Remove the native Tracker mapping from the selected plan steps.",
+        }[action],
+      )
+      .argument("<reviewId>")
+      .requiredOption("--revision-id <id>", "Exact Review publication.")
+      .requiredOption("--mapping-version <number>", "Current mapping revision from plan progress.")
+      .requiredOption("--step <ids...>", "Stable step IDs.")
+      .requiredOption("--idempotency-key <key>", "Reuse only for the same mapping intent.");
+    if (action === "map")
+      command
+        .requiredOption("--tracker <id>", "Tracker ID.")
+        .requiredOption("--record <id>", "Tracker record ID.");
+    command.action(async function (this: Command, reviewId: string) {
+      const options = this.optsWithGlobals<
+        GlobalOptions & {
+          revisionId: string;
+          mappingVersion: string;
+          step: string[];
+          tracker?: string;
+          record?: string;
+          idempotencyKey: string;
+        }
+      >();
+      if (
+        !/^\d+$/u.test(options.mappingVersion) ||
+        !/^[\w.:-]{1,128}$/u.test(options.idempotencyKey)
+      )
+        throw new CliError(
+          "Use an exact nonnegative mapping version and retry key.",
+          ExitCode.Usage,
+        );
+      const body = {
+        revision: options.revisionId,
+        version: Number(options.mappingVersion),
+        mode: { map: "link", track: "create", unmap: "remove" }[action],
+        steps: options.step,
+        ...(action === "map" && { trackerId: options.tracker, recordId: options.record }),
+      };
+      validateProjectInput("saveReviewPlanTrackingInput", { reviewId, ...body });
+      const client = await makeClient(runtime, options);
+      const result = await client.projectOperation("saveReviewPlanTracking", {
+        params: { reviewId },
+        body,
+        idempotencyKey: options.idempotencyKey,
+        signal: runtime.signal,
+      });
+      validateProjectInput("saveReviewPlanTrackingOutput", result.body);
+      writeAgentResponse(runtime, options, result);
+    });
+  }
+  for (const action of ["compare", "step", "baseline", "coverage"] as const) {
     const command = plan
       .command(action)
       .description(
         {
           compare: "Compare two exact publications, preserving both native records.",
           step: "Read one exact step.",
-          map: "Pair an exact step with an authorized Tracker record locally. Does not save a Guide link.",
+
           baseline: "Read the baseline, Intent and plan for an exact publication.",
           coverage: "Read verification facts for an exact delivery and baseline.",
         }[action],
@@ -127,12 +204,7 @@ export function addPlanningCommands(reviews: Command, runtime: CommandRuntime) {
       .argument("<reviewId>")
       .requiredOption("--revision-id <id>", "Exact Review publication.");
     if (action === "compare") command.requiredOption("--from <id>", "Earlier publication.");
-    if (action === "step" || action === "map")
-      command.requiredOption("--step <id>", "Stable step ID.");
-    if (action === "map")
-      command
-        .requiredOption("--tracker <id>", "Tracker ID.")
-        .requiredOption("--record <id>", "Tracker record ID.");
+    if (action === "step") command.requiredOption("--step <id>", "Stable step ID.");
     if (action === "coverage")
       command
         .requiredOption("--baseline <id>", "Baseline Review revision.")
@@ -205,7 +277,7 @@ export function addPlanningCommands(reviews: Command, runtime: CommandRuntime) {
           steps: changes(prior.data.plan?.steps ?? [], data.plan?.steps ?? []),
         };
       }
-      if (action === "step" || action === "map") {
+      if (action === "step") {
         const step = data.plan?.steps?.find((item) => item.id === options.step);
         if (!step)
           throw new CliError(
@@ -219,19 +291,6 @@ export function addPlanningCommands(reviews: Command, runtime: CommandRuntime) {
           entry: step.id,
         };
         output = { reviewId, citation, step };
-        if (action === "map") {
-          const params = { trackerId: options.tracker!, recordId: options.record! };
-          validateProjectInput("getTrackerRecordInput", params);
-          const record = await client.projectOperation("getTrackerRecord", {
-            params,
-            signal: runtime.signal,
-          });
-          validateProjectInput("getTrackerRecordOutput", record.body);
-          const row = record.body.data as { trackerId: string; id: string };
-          if (row.trackerId !== params.trackerId || row.id !== params.recordId)
-            throw new CliError("Unexpected Tracker record.", ExitCode.Api);
-          output = { reviewId, citation, step, record: row, recordEtag: record.etag };
-        }
       }
       writeAgentResponse(runtime, options, { ...result, body: { ...result.body, data: output } });
     });

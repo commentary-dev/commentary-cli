@@ -229,6 +229,74 @@
   },
   {
     "actor": "agt_author",
+    "body": {
+      "revision": "v3",
+      "retry": "thread-start",
+      "action": "start",
+      "title": "Pilot challenge"
+    },
+    "command": "reviews room write r"
+  },
+  {
+    "key": "focused-challenge",
+    "actor": "agt_author",
+    "body": {
+      "revision": "v3",
+      "message": "Challenge the invitation privacy tradeoffs",
+      "recipientId": "agt_critic",
+      "work": {
+        "kind": "challenge",
+        "phase": "request",
+        "target": {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        }
+      },
+      "citations": [
+        {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        }
+      ],
+      "thread": "thread-1"
+    },
+    "command": "reviews room request r"
+  },
+  {
+    "actor": "agt_critic",
+    "body": {
+      "work": {
+        "requestId": "request-1",
+        "phase": "draft",
+        "target": {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        },
+        "kind": "challenge",
+        "title": "Privacy challenge",
+        "body": "Require explicit confirmation"
+      },
+      "retry": "challenge-reply",
+      "mentions": [],
+      "citations": [
+        {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        }
+      ],
+      "thread": "thread-1",
+      "revision": "v3",
+      "action": "send",
+      "message": "Require explicit confirmation"
+    },
+    "command": "reviews room write r"
+  },
+  {
+    "actor": "agt_author",
     "command": "reviews publish r",
     "body": {
       "targets": [
