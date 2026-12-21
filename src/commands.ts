@@ -3,6 +3,7 @@ import path from "node:path";
 import chokidar from "chokidar";
 import open from "open";
 import { CommentaryApiClient, type ApiClientOptions } from "./api-client.js";
+import { verifyLoginAccess } from "./login-access.js";
 import {
   CLIENT_ID,
   CLIENT_NAME,
@@ -106,7 +107,7 @@ export async function makeClient(runtime: CommandRuntime, options: GlobalOptions
     if (!selection) return new CommentaryApiClient(config);
     if (/^agt_[a-z0-9_-]{1,128}$/iu.test(selection))
       return new CommentaryApiClient({ ...config, actingAgentId: selection });
-    const { agents } = await new CommentaryApiClient(config).listConnectionAgents();
+    const { agents } = await new CommentaryApiClient(config).listAllConnectionAgents();
     const matches = agents.filter((agent) => agent.name?.toLowerCase() === selection.toLowerCase());
     if (matches.length !== 1)
       throw new CliError(
@@ -525,11 +526,6 @@ export async function loginCommand(
   const resource = `${baseUrl}/api`;
   const explicitPermissions =
     options.scope?.length || options.scopeGroup?.length || options.allScopes;
-  if (options.choosePermissions && explicitPermissions)
-    throw new CliError(
-      "Choose permissions in the browser or supply scopes on the command line.",
-      ExitCode.Usage,
-    );
   let scopes = [...REQUIRED_SCOPES] as string[];
   if (explicitPermissions || options.choosePermissions) {
     const metadata = await client.getOAuthMetadata();
@@ -550,24 +546,33 @@ export async function loginCommand(
           if (!group) throw new CliError(`Unknown permission group "${name}".`, ExitCode.Usage);
           return group;
         });
-    scopes = [
-      ...new Set([
-        ...(options.scope ?? []),
-        ...selectedGroups.flatMap((group) => group.permissions),
-      ]),
-    ];
+    if (explicitPermissions)
+      scopes = [
+        ...new Set([
+          ...(options.scope ?? []),
+          ...selectedGroups.flatMap((group) => group.permissions),
+        ]),
+      ];
     if (!scopes.every((scope) => metadata.scopes_supported?.includes(scope)))
       throw new CliError(
         "One or more --scope values are not supported by this server.",
         ExitCode.Usage,
       );
   }
+  const agent = (options.agent ?? process.env.COMMENTARY_AGENT)?.trim();
+  const workspace = options.workspace?.trim();
+  const expectedScopes = options.choosePermissions && !explicitPermissions ? [] : scopes;
+  if (workspace && !expectedScopes.includes("commentary.workspaces.read")) {
+    expectedScopes.push("commentary.workspaces.read");
+  }
   const device = await client.requestDeviceCode({
     clientId: CLIENT_ID,
     clientName: CLIENT_NAME,
-    scope: options.choosePermissions ? undefined : scopes.join(" "),
+    scope: expectedScopes.length ? expectedScopes.join(" ") : undefined,
     choosePermissions: options.choosePermissions,
     resource,
+    workspaceId: workspace,
+    agent,
   });
   if (options.json) {
     writeJson(runtime.stdout, {
@@ -599,6 +604,15 @@ export async function loginCommand(
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
     try {
       const token = await client.exchangeDeviceCode({ deviceCode: device.device_code, resource });
+      const access = await verifyLoginAccess({
+        baseUrl,
+        token: token.access_token,
+        reportedScope: token.scope,
+        requestedScopes: expectedScopes,
+        workspaceId: workspace,
+        agent,
+        fetchImpl: runtime.fetchImpl,
+      });
       await setStoredToken(
         baseUrl,
         {
@@ -610,6 +624,22 @@ export async function loginCommand(
       );
       if (!options.json) {
         writeText(runtime.stdout, `Logged in to ${baseUrl}.`);
+        writeText(
+          runtime.stdout,
+          `Approved permissions: ${access.grantedScopes.join(", ") || "Unavailable from server"}`,
+        );
+        if (!access.agents.length) writeText(runtime.stdout, "Available agents: none");
+        for (const bound of access.agents) {
+          writeText(
+            runtime.stdout,
+            `Agent ${bound.name ?? bound.id} (${bound.id})${bound.workspaceId ? ` in ${bound.workspaceName ?? bound.workspaceId}` : ""}: ${bound.scopes.join(", ")}`,
+          );
+        }
+        for (const item of access.workspaces)
+          writeText(runtime.stdout, `Workspace ${item.name ?? item.id} (${item.id})`);
+        if (access.warning) writeText(runtime.stderr, access.warning);
+      } else {
+        writeJson(runtime.stderr, { ok: true, baseUrl, ...access });
       }
       return;
     } catch (error) {

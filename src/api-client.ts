@@ -263,6 +263,8 @@ export class CommentaryApiClient {
     scope?: string | undefined;
     choosePermissions?: boolean | undefined;
     resource: string;
+    workspaceId?: string | undefined;
+    agent?: string | undefined;
   }) {
     const metadata = await this.getOAuthMetadata();
     return this.rawJson<{
@@ -278,23 +280,51 @@ export class CommentaryApiClient {
       body: {
         client_id: input.clientId,
         client_name: input.clientName,
-        ...(input.choosePermissions ? { select_scopes: "browser" } : { scope: input.scope }),
+        ...(input.choosePermissions ? { select_scopes: "browser" } : {}),
+        ...(input.scope ? { scope: input.scope } : {}),
+        ...(input.workspaceId ? { workspace_id: input.workspaceId } : {}),
+        ...(input.agent ? { agent: input.agent } : {}),
         resource: input.resource,
       },
     });
   }
 
-  async listConnectionAgents() {
+  async listConnectionAgents(cursor?: string) {
     return this.rawJson<{
       ok: boolean;
-      agents: Array<{ id: string; name?: string; purpose?: string; scopes: string[] }>;
-    }>("/api/v1/agents", { auth: true });
+      agents: Array<{
+        id: string;
+        name?: string;
+        purpose?: string;
+        workspaceId?: string;
+        workspaceName?: string;
+        scopes: string[];
+      }>;
+      nextCursor?: string | null;
+    }>(`/api/v1/agents${cursor ? "?" + new URLSearchParams({ cursor }) : ""}`, { auth: true });
+  }
+
+  async listAllConnectionAgents() {
+    const first = await this.listConnectionAgents();
+    const agents = [...first.agents];
+    const visited = new Set<string>();
+    let cursor = first.nextCursor;
+    while (cursor) {
+      if (visited.has(cursor))
+        throw new CliError("Agent discovery returned a repeated continuation.", ExitCode.Api);
+      visited.add(cursor);
+      const page = await this.listConnectionAgents(cursor);
+      agents.push(...page.agents);
+      cursor = page.nextCursor;
+    }
+    return { ok: first.ok, agents };
   }
 
   async createSpecialist(input: {
     name: string;
     purpose?: string | undefined;
-    scopes: string[];
+    scopes?: string[] | undefined;
+    workspaceId?: string | undefined;
     retry: string;
   }) {
     return this.interactionRequest<{
@@ -305,7 +335,12 @@ export class CommentaryApiClient {
     }>("/api/v1/agents", {
       method: "POST",
       headers: { "Idempotency-Key": input.retry },
-      body: { name: input.name, purpose: input.purpose, scopes: input.scopes },
+      body: {
+        name: input.name,
+        purpose: input.purpose,
+        scopes: input.scopes,
+        workspaceId: input.workspaceId,
+      },
     });
   }
 
@@ -316,6 +351,7 @@ export class CommentaryApiClient {
       refresh_token: string;
       token_type: "Bearer";
       expires_in: number;
+      scope?: string;
     }>(metadata.token_endpoint, {
       auth: false,
       method: "POST",
