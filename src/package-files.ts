@@ -93,7 +93,10 @@ export function rejectPackageCredentials(content: string, name: string) {
     throw new CliError(`Remove credentials from ${name} before publishing.`, ExitCode.Safety);
 }
 /** Dedicated static package policy; never invokes the Draft collector or customer scripts. */
-export async function collectPackage(directory: string, mode: "static" | "source" = "static") {
+export async function collectPackage(
+  directory: string,
+  mode: "static" | "source" | "renderer" = "static",
+) {
   const root = await realpath(directory);
   if (!(await lstat(directory)).isDirectory())
     throw new CliError("Package input must be a directory.", ExitCode.Validation);
@@ -128,8 +131,32 @@ export async function collectPackage(directory: string, mode: "static" | "source
       if (seen.has(key)) throw new CliError("Duplicate normalized package path.", ExitCode.Safety);
       seen.add(key);
       const extension = path.extname(normalized).toLowerCase();
+      const rendererExtensions = [
+        ".html",
+        ".htm",
+        ".js",
+        ".mjs",
+        ".css",
+        ".json",
+        ".txt",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".avif",
+      ];
+      if (
+        mode === "renderer" &&
+        (!rendererExtensions.includes(extension) ||
+          /(?:^|\/)(?:\.[^/]*|[^/]*secret[^/]*|[^/]*credential[^/]*|config(?:\.[^/]*)?|package(?:-lock)?\.json|[^/]*\.config\.[^/]+|[^/]*\.map)$/iu.test(
+            normalized.normalize("NFKC"),
+          ))
+      )
+        throw new CliError(`Unsupported renderer bundle file: ${normalized}.`, ExitCode.Validation);
       const mime =
-        mimes[extension] ??
+        (mode === "renderer" && [".js", ".mjs"].includes(extension)
+          ? "text/javascript"
+          : mimes[extension]) ??
         (mode === "source" && !/\.(?:exe|dll|so|dylib|zip|tar|gz|7z|jar|wasm)$/iu.test(normalized)
           ? "text/plain"
           : undefined);
@@ -137,7 +164,10 @@ export async function collectPackage(directory: string, mode: "static" | "source
         throw new CliError(`Unsupported static package file: ${normalized}.`, ExitCode.Validation);
       if (
         files.length >= PACKAGE_LIMITS.files ||
-        info.size > (textMimes.has(mime) ? PACKAGE_LIMITS.text : PACKAGE_LIMITS.asset) ||
+        info.size >
+          (textMimes.has(mime) || mime === "text/javascript"
+            ? PACKAGE_LIMITS.text
+            : PACKAGE_LIMITS.asset) ||
         total + info.size > PACKAGE_LIMITS.bytes
       )
         throw new CliError("Package file or total byte limit exceeded.", ExitCode.Validation);

@@ -556,5 +556,56 @@ export function addPackageCommands(program: Command, runtime: CommandRuntime) {
         ).projectOperation("getPackageUpload", { params: { uploadId }, signal: runtime.signal }),
       );
     });
+  root
+    .command("renderers")
+    .description("Manage isolated renderer publications.")
+    .command("upload")
+    .argument("<directory>")
+    .option("--package <id>", "Bind the upload to an existing package.")
+    .option("--idempotency-key <key>", "Stable retry key for this exact bundle.")
+    .option("--dry-run", "Validate and hash without transferring.")
+    .action(async function (this: Command, directory: string) {
+      const options = this.optsWithGlobals<Options>();
+      const collected = await collectPackage(path.resolve(runtime.cwd, directory), "renderer");
+      if (!collected.files.some((file) => file.mime === "text/html"))
+        throw new CliError(
+          "Include a declared HTML entry in the renderer bundle.",
+          ExitCode.Validation,
+        );
+      const manifest = {
+        bytes: collected.bytes,
+        sha256: collected.sha256,
+        files: collected.files.map(({ path, bytes, sha256, mime }) => ({
+          path,
+          bytes,
+          sha256,
+          mime,
+        })),
+      };
+      if (options.dryRun) {
+        if (options.json) writeJson(runtime.stdout, manifest);
+        else if (!options.quiet) writeText(runtime.stdout, JSON.stringify(manifest, null, 2));
+        return;
+      }
+      if (!options.workspace || !options.idempotencyKey)
+        throw new CliError(
+          "Supply --workspace and --idempotency-key for an exact bundle transfer.",
+          ExitCode.Usage,
+        );
+      const client = await makeClient(runtime, options);
+      const uploadId = await transferPackage(
+        client,
+        collected,
+        options.workspace,
+        options.idempotencyKey,
+        {},
+        async () => {},
+        options.package,
+        runtime.signal,
+      );
+      const result = { uploadId, ...manifest };
+      if (options.json) writeJson(runtime.stdout, result);
+      else if (!options.quiet) writeText(runtime.stdout, JSON.stringify(result, null, 2));
+    });
   addPackageApiCommands(root, runtime);
 }

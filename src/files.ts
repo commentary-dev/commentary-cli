@@ -40,8 +40,35 @@ function toPosixRelative(root: string, absolutePath: string) {
   return normalizeReviewPath(relative);
 }
 
-async function readUtf8File(absolutePath: string) {
-  const bytes = await fs.readFile(absolutePath);
+async function containedPath(realRoot: string, absolutePath: string) {
+  const realPath = await fs.realpath(absolutePath);
+  const relative = path.relative(realRoot, realPath);
+  if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+    throw new CliError(`Path is outside the review root: ${absolutePath}`, ExitCode.Usage);
+  }
+  return realPath;
+}
+
+async function readUtf8File(realRoot: string, absolutePath: string) {
+  const target = await containedPath(realRoot, absolutePath);
+  const file = await fs.open(target, "r");
+  let bytes: Buffer;
+  try {
+    const currentTarget = await containedPath(realRoot, absolutePath);
+    const [opened, current] = await Promise.all([
+      file.stat({ bigint: true }),
+      fs.stat(currentTarget, { bigint: true }),
+    ]);
+    if (!opened.isFile() || opened.dev !== current.dev || opened.ino !== current.ino) {
+      throw new CliError(`File changed during collection: ${absolutePath}`, ExitCode.Usage);
+    }
+    if (opened.size > BigInt(DRAFT_REVIEW_MAX_FILE_BYTES)) {
+      throw new CliError(`File exceeds 512 KiB: ${absolutePath}`, ExitCode.Usage);
+    }
+    bytes = await file.readFile();
+  } finally {
+    await file.close();
+  }
   const content = bytes.toString("utf8");
   if (content.includes("\u0000")) {
     throw new CliError(
@@ -52,7 +79,7 @@ async function readUtf8File(absolutePath: string) {
   return content;
 }
 
-async function collectPathEntries(inputPaths: string[], options: CollectOptions) {
+async function collectPathEntries(inputPaths: string[], options: CollectOptions, realRoot: string) {
   const root = path.resolve(options.root);
   const entries = new Set<string>();
   const includeExtensions = (
@@ -68,6 +95,7 @@ async function collectPathEntries(inputPaths: string[], options: CollectOptions)
       throw new CliError(`Path does not exist: ${inputPath}`, ExitCode.Usage);
     }
 
+    await containedPath(realRoot, absolute);
     if (stat.isDirectory()) {
       const relativeDir = normalizeSlashes(path.relative(root, absolute)) || ".";
       const patterns = options.include?.length
@@ -76,6 +104,7 @@ async function collectPathEntries(inputPaths: string[], options: CollectOptions)
       const matches = await fg(patterns, {
         cwd: root,
         onlyFiles: true,
+        followSymbolicLinks: false,
         dot: false,
         ignore: [...DEFAULT_IGNORES, ...(options.exclude ?? [])],
       });
@@ -103,7 +132,8 @@ export async function collectFiles(
   }
 
   const root = path.resolve(options.root);
-  const absolutePaths = await collectPathEntries(inputPaths, options);
+  const realRoot = await fs.realpath(root);
+  const absolutePaths = await collectPathEntries(inputPaths, options, realRoot);
   if (absolutePaths.length === 0) {
     throw new CliError("No supported files were found.", ExitCode.Usage);
   }
@@ -117,7 +147,7 @@ export async function collectFiles(
   let totalBytes = 0;
   const collected: CollectedFile[] = [];
   for (const absolutePath of absolutePaths) {
-    const content = await readUtf8File(absolutePath);
+    const content = await readUtf8File(realRoot, absolutePath);
     const sizeBytes = Buffer.byteLength(content);
     if (sizeBytes > DRAFT_REVIEW_MAX_FILE_BYTES) {
       throw new CliError(
@@ -156,9 +186,10 @@ export async function readTrackedFiles(
   trackedFiles: TrackedFile[],
 ): Promise<CollectedFile[]> {
   const collected: CollectedFile[] = [];
+  const realRoot = await fs.realpath(root);
   for (const tracked of trackedFiles) {
     const absolutePath = path.resolve(root, tracked.path);
-    const content = await readUtf8File(absolutePath);
+    const content = await readUtf8File(realRoot, absolutePath);
     const sizeBytes = Buffer.byteLength(content);
     collected.push({
       absolutePath,

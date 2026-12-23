@@ -22506,7 +22506,11 @@
           },
           "purposeMarkdown": {
             "type": "string",
-            "maxLength": 32768
+            "maxLength": 32768,
+            "description": "Authored Guide Markdown. Optional commentary-component fenced JSON declarations use ReviewComponentPlacement and are retained by the native exact revision.",
+            "x-commentary-component-placement": {
+              "$ref": "#/$defs/ReviewComponentPlacement"
+            }
           },
           "version": {
             "type": "integer",
@@ -24582,6 +24586,72 @@
           }
         ]
       },
+      "ReviewComponentPlacement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "publicationId",
+          "digest",
+          "packageId",
+          "packageRevisionId",
+          "anchorId",
+          "fallback",
+          "operations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][\\w.:-]{0,127}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "publicationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][\\w.:-]{0,127}$"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "packageId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][\\w.:-]{0,127}$"
+          },
+          "packageRevisionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][\\w.:-]{0,127}$"
+          },
+          "anchorId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][\\w.:-]{0,127}$"
+          },
+          "fallback": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2400,
+            "pattern": "\\S"
+          },
+          "operations": {
+            "type": "array",
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "readContext",
+                "addContext",
+                "openResource"
+              ]
+            }
+          }
+        }
+      },
       "getNativeReviewContextInput": {
         "type": "object",
         "additionalProperties": false,
@@ -24667,7 +24737,11 @@
           },
           "purposeMarkdown": {
             "type": "string",
-            "maxLength": 32768
+            "maxLength": 32768,
+            "description": "Authored Guide Markdown. Optional commentary-component fenced JSON declarations use ReviewComponentPlacement and are retained by the native exact revision.",
+            "x-commentary-component-placement": {
+              "$ref": "#/$defs/ReviewComponentPlacement"
+            }
           },
           "visibility": {
             "type": "string",
@@ -25444,7 +25518,11 @@
           },
           "purposeMarkdown": {
             "type": "string",
-            "maxLength": 32768
+            "maxLength": 32768,
+            "description": "Authored Guide Markdown. Optional commentary-component fenced JSON declarations use ReviewComponentPlacement and are retained by the native exact revision.",
+            "x-commentary-component-placement": {
+              "$ref": "#/$defs/ReviewComponentPlacement"
+            }
           },
           "visibility": {
             "type": "string",
@@ -25520,7 +25598,11 @@
           },
           "purposeMarkdown": {
             "type": "string",
-            "maxLength": 32768
+            "maxLength": 32768,
+            "description": "Authored Guide Markdown. Optional commentary-component fenced JSON declarations use ReviewComponentPlacement and are retained by the native exact revision.",
+            "x-commentary-component-placement": {
+              "$ref": "#/$defs/ReviewComponentPlacement"
+            }
           },
           "targets": {
             "type": "array",
@@ -41156,10 +41238,10 @@
     "http": "v1 data envelope, strong ETag/If-Match, Idempotency-Key, X-Correlation-Id",
     "mcp": "consolidated action families; upload handles and bounded base64 chunks; no local filesystem or persistent execution",
     "cli": "singular project/tracker/package/review-session/source-snapshot/evidence; --file/--stdin; --json; packaging/watch are CLI-only",
-    "rendererSdk": "commentary-tracker-v1 host broker only; no API credentials, Decision or direct Git write",
+    "rendererSdk": "commentary-tracker-v1 and commentary-review-component-v1 host bridges; no API credentials, human Decision or direct Git write",
     "events": "ordered durable outbox; authorized opaque cursor pages, 10-second waits and bounded SSE batches; additive signed webhook wakeups"
   },
-  "digest": "a9c0a01d45a06dd39bd743424b92dede803472f3f9a5a0a09d26f5e3dea3b6f4",
+  "digest": "e2e8e7938775f1ebded01eda00d1c0331ab1e7b2184434773e62690aab860167",
   "fixtures": {
     "contractVersion": "1",
     "requests": [

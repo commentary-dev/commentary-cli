@@ -1,4 +1,5 @@
 import { addPlanningCommands, planningPayload, planningOptions } from "./planning-commands.js";
+import { addReviewComponentCommands } from "./review-component-commands.js";
 import type { Command } from "commander";
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
@@ -252,6 +253,7 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
   }
   const reviews = families.get("commentary_reviews")!;
   addPlanningCommands(reviews, runtime);
+  addReviewComponentCommands(reviews, runtime);
   const responder = reviews.commands.find((command) => command.name() === "responder")!;
   addReviewResponderCommand(responder, runtime);
   addResourceCommands(families.get("project_review_session")!, runtime);

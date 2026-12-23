@@ -1278,6 +1278,19 @@ commentary --json package impact package-1 --from-revision-id revision-1 --to-re
 commentary --json review-session impact compare session-1 --from-revision-id revision-1 --to-revision-id revision-2
 ```
 
+### Embedded Review components
+
+Prepare a static client-only directory containing the HTML entry, relative JavaScript/CSS assets and the bundled Review Component SDK. A native package revision provides the authorized source and anchor. Transfer the renderer separately from the normal static package, publish it with a hosted package renderer definition (empty Tracker operations), and generate a declarative placement from its exact publication receipt.
+
+```sh
+commentary --workspace workspace-1 --json package renderers upload ./pilot-renderer --package package-1 --idempotency-key pilot-bundle-1
+commentary --json package renderers manage package-1 --file renderer-action.json
+commentary --json package renderers list package-1 --revision-id revision-1
+commentary reviews components declaration --file examples/review-component.json
+```
+
+Replace the example IDs and SHA-256 with the actual publication receipt. Insert the emitted Markdown fence into the authored Guide or the Markdown terms of a Decision alternative. Publish through the existing exact native writer using its ETag and retry key. The summary remains readable without opening the optional component. Publishing or revoking a renderer uses the existing server authority; the declaration command is local and performs no publication.
+
 Downloads preserve bytes and MIME, accept at most 25 MiB, and require a new output
 file. JSON output reports its path, size, SHA-256, ETag and correlation ID. Existing
 files are never replaced. Comment actions use the current server schema, for
@@ -1484,3 +1497,7 @@ Set `COMMENTARY_RESPONDER_WEBHOOK_SECRET` from the one-time signing secret.
 Forward `POST /review-responder/wakeup` through the HTTPS proxy to the CLI
 listener, then pass `--webhook-port 8765`. Slow polling recovers lost callbacks.
 Use `--fallback-seconds` to configure its default two-minute interval.
+
+### Publish a readable Review Guide
+
+Use the existing Review planning, comparison, evidence and contribution commands to publish current facts and their exact provenance. A Guide presents the proposed work and its supporting material. Use contextual conversation requests for investigation and follow-up, native Decisions for choices, Tracker commands for execution, and native response or assessment commands for formal requests. Preserve the original criteria and exact revisions. The API and command contracts are unchanged; the Guide no longer embeds native workflows for evaluation, synthesis or execution.
