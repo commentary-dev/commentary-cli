@@ -263,6 +263,8 @@ export class CommentaryApiClient {
     scope?: string | undefined;
     choosePermissions?: boolean | undefined;
     resource: string;
+    workspaceId?: string | undefined;
+    agent?: string | undefined;
   }) {
     const metadata = await this.getOAuthMetadata();
     return this.rawJson<{
@@ -278,23 +280,51 @@ export class CommentaryApiClient {
       body: {
         client_id: input.clientId,
         client_name: input.clientName,
-        ...(input.choosePermissions ? { select_scopes: "browser" } : { scope: input.scope }),
+        ...(input.choosePermissions ? { select_scopes: "browser" } : {}),
+        ...(input.scope ? { scope: input.scope } : {}),
+        ...(input.workspaceId ? { workspace_id: input.workspaceId } : {}),
+        ...(input.agent ? { agent: input.agent } : {}),
         resource: input.resource,
       },
     });
   }
 
-  async listConnectionAgents() {
+  async listConnectionAgents(cursor?: string) {
     return this.rawJson<{
       ok: boolean;
-      agents: Array<{ id: string; name?: string; purpose?: string; scopes: string[] }>;
-    }>("/api/v1/agents", { auth: true });
+      agents: Array<{
+        id: string;
+        name?: string;
+        purpose?: string;
+        workspaceId?: string;
+        workspaceName?: string;
+        scopes: string[];
+      }>;
+      nextCursor?: string | null;
+    }>(`/api/v1/agents${cursor ? "?" + new URLSearchParams({ cursor }) : ""}`, { auth: true });
+  }
+
+  async listAllConnectionAgents() {
+    const first = await this.listConnectionAgents();
+    const agents = [...first.agents];
+    const visited = new Set<string>();
+    let cursor = first.nextCursor;
+    while (cursor) {
+      if (visited.has(cursor))
+        throw new CliError("Agent discovery returned a repeated continuation.", ExitCode.Api);
+      visited.add(cursor);
+      const page = await this.listConnectionAgents(cursor);
+      agents.push(...page.agents);
+      cursor = page.nextCursor;
+    }
+    return { ok: first.ok, agents };
   }
 
   async createSpecialist(input: {
     name: string;
     purpose?: string | undefined;
-    scopes: string[];
+    scopes?: string[] | undefined;
+    workspaceId?: string | undefined;
     retry: string;
   }) {
     return this.interactionRequest<{
@@ -305,7 +335,12 @@ export class CommentaryApiClient {
     }>("/api/v1/agents", {
       method: "POST",
       headers: { "Idempotency-Key": input.retry },
-      body: { name: input.name, purpose: input.purpose, scopes: input.scopes },
+      body: {
+        name: input.name,
+        purpose: input.purpose,
+        scopes: input.scopes,
+        workspaceId: input.workspaceId,
+      },
     });
   }
 
@@ -316,6 +351,7 @@ export class CommentaryApiClient {
       refresh_token: string;
       token_type: "Bearer";
       expires_in: number;
+      scope?: string;
     }>(metadata.token_endpoint, {
       auth: false,
       method: "POST",
@@ -888,6 +924,23 @@ export class CommentaryApiClient {
     return this.rawJson<T>(pathOrUrl, { ...init, auth: true });
   }
 
+  private containsCredential(value: unknown): boolean {
+    if (!this.token) return false;
+    if (typeof value === "string")
+      return (
+        value === this.token ||
+        value.includes("Bearer " + this.token) ||
+        (this.token.length >= 8 && value.includes(this.token))
+      );
+    return Boolean(
+      value &&
+      typeof value === "object" &&
+      Object.entries(value).some(
+        ([key, child]) => this.containsCredential(key) || this.containsCredential(child),
+      ),
+    );
+  }
+
   private async interactionRequest<T>(
     pathOrUrl: string,
     init: {
@@ -899,10 +952,31 @@ export class CommentaryApiClient {
     } = {},
   ): Promise<InteractionResponse<T>> {
     const response = await this.doFetch(pathOrUrl, { ...init, auth: true });
+    const version = response.headers.get("x-commentary-contract-version");
+    if (
+      response.ok &&
+      init.headers?.["X-Commentary-Contract-Version"] &&
+      version &&
+      version !== init.headers["X-Commentary-Contract-Version"]
+    )
+      throw new CliError(
+        "Server contract mismatch. Confirm the endpoint before retrying.",
+        ExitCode.Validation,
+        { code: "capability_unsupported" },
+      );
     const contentType = response.headers.get("content-type") ?? "";
     const payload = contentType.includes("application/json")
       ? ((await response.json()) as unknown)
       : null;
+    if (
+      this.token &&
+      this.containsCredential([
+        payload,
+        response.headers.get("etag"),
+        response.headers.get("x-correlation-id"),
+      ])
+    )
+      throw new CliError("Server echoed a credential. Response withheld.", ExitCode.Safety);
     if (!response.ok)
       this.throwPayloadError(response.status, payload, response.headers.get("retry-after"));
     return {
@@ -1009,7 +1083,9 @@ export class CommentaryApiClient {
         throw error;
       }
       throw new CliError(
-        error instanceof Error ? error.message : "Network request failed.",
+        error instanceof Error && !this.containsCredential(error.message)
+          ? error.message
+          : "Network request failed.",
         ExitCode.Network,
       );
     }

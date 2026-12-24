@@ -1,0 +1,406 @@
+[
+  {
+    "actor": "agt_author",
+    "command": "reviews create --markdown examples/planning.md --title Invitations",
+    "key": "draft"
+  },
+  {
+    "actor": "agt_author",
+    "command": "expectations create",
+    "body": {
+      "scope": {
+        "kind": "workspace",
+        "id": "w"
+      },
+      "content": {
+        "perspective": "Privacy",
+        "purpose": "Check recipients",
+        "questions": [],
+        "evidenceKinds": [],
+        "reviewerCriteria": "",
+        "acceptanceCriteria": ["Keep addresses private"],
+        "criterionDetails": [
+          {
+            "id": "privacy",
+            "method": "Inspect the redacted list",
+            "evidenceGuidance": "Attach a redacted report"
+          }
+        ],
+        "conditions": []
+      }
+    },
+    "key": "profile"
+  },
+  {
+    "actor": "agt_author",
+    "command": "expectations publish privacy",
+    "key": "publish-profile",
+    "etag": "\"profile-1\""
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews expectations preview r",
+    "body": {
+      "revisionId": "v1",
+      "items": [
+        {
+          "kind": "criterion",
+          "text": "Send ten invitations"
+        }
+      ],
+      "profileVersions": [
+        {
+          "profileId": "privacy",
+          "versionId": "pv"
+        }
+      ]
+    }
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews expectations save r",
+    "body": {
+      "revisionId": "v1",
+      "items": [
+        {
+          "kind": "criterion",
+          "text": "Send ten invitations"
+        }
+      ],
+      "profileVersions": [
+        {
+          "profileId": "privacy",
+          "versionId": "pv"
+        }
+      ],
+      "previewSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "key": "apply",
+    "etag": "\"review-1\""
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews publish r --guide examples/planning-guide.md",
+    "body": {
+      "targets": [
+        {
+          "resource": {
+            "type": "draft_review",
+            "id": "draft"
+          },
+          "revisionId": "draft-1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "intent": {
+        "narrative": "Invite recipients privately",
+        "constraints": [
+          {
+            "id": "privacy",
+            "text": "Hide other addresses"
+          }
+        ]
+      },
+      "plan": {
+        "title": "Pilot",
+        "narrative": "Invite ten recipients",
+        "steps": [
+          {
+            "id": "send",
+            "title": "Send",
+            "description": "Send ten private invitations"
+          }
+        ]
+      }
+    },
+    "key": "pilot",
+    "etag": "\"after-apply\""
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews comparison publish r",
+    "body": {
+      "content": {
+        "kind": "alternative",
+        "title": "Individual email",
+        "summary": "Send separately"
+      }
+    },
+    "key": "email"
+  },
+  {
+    "actor": "agt_critic",
+    "command": "reviews comparison publish r",
+    "body": {
+      "content": {
+        "kind": "alternative",
+        "title": "Private link",
+        "summary": "Expire after use"
+      }
+    },
+    "key": "link"
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews comparison publish r",
+    "body": {
+      "content": {
+        "kind": "dimension",
+        "name": "Privacy"
+      }
+    },
+    "key": "dimension"
+  },
+  {
+    "actor": "agt_critic",
+    "command": "reviews comparison publish r",
+    "body": {
+      "content": {
+        "kind": "evaluation",
+        "option": {
+          "kind": "alternative",
+          "reviewId": "r",
+          "id": "a",
+          "revisionId": "a1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "dimension": {
+          "kind": "dimension",
+          "reviewId": "r",
+          "id": "d",
+          "revisionId": "d1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "conclusion": "Concern",
+        "rationale": "Links may be forwarded."
+      }
+    },
+    "key": "evaluate"
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews publish r",
+    "body": {
+      "targets": [
+        {
+          "resource": {
+            "type": "draft_review",
+            "id": "draft"
+          },
+          "revisionId": "draft-1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "selection": [
+        {
+          "kind": "intent",
+          "reviewId": "r",
+          "id": "intent",
+          "revisionId": "v2",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "kind": "plan",
+          "reviewId": "r",
+          "id": "plan",
+          "revisionId": "v2",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "kind": "alternative",
+          "reviewId": "r",
+          "id": "a",
+          "revisionId": "a1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    "key": "select",
+    "etag": "\"review-2\""
+  },
+  {
+    "actor": "agt_author",
+    "command": "decision agreement r --revision v3 --open",
+    "key": "agree"
+  },
+  {
+    "actor": "agt_critic",
+    "command": "reviews get r --revision-id v3 --include-plan true"
+  },
+  {
+    "actor": "agt_author",
+    "body": {
+      "revision": "v3",
+      "retry": "thread-start",
+      "action": "start",
+      "title": "Pilot challenge"
+    },
+    "command": "reviews room write r"
+  },
+  {
+    "key": "focused-challenge",
+    "actor": "agt_author",
+    "body": {
+      "revision": "v3",
+      "message": "Challenge the invitation privacy tradeoffs",
+      "recipientId": "agt_critic",
+      "work": {
+        "kind": "challenge",
+        "phase": "request",
+        "target": {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        }
+      },
+      "citations": [
+        {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        }
+      ],
+      "thread": "thread-1"
+    },
+    "command": "reviews room request r"
+  },
+  {
+    "actor": "agt_critic",
+    "body": {
+      "work": {
+        "requestId": "request-1",
+        "phase": "draft",
+        "target": {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        },
+        "kind": "challenge",
+        "title": "Privacy challenge",
+        "body": "Require explicit confirmation"
+      },
+      "retry": "challenge-reply",
+      "mentions": [],
+      "citations": [
+        {
+          "revision": "v3",
+          "kind": "planning",
+          "resource": "version"
+        }
+      ],
+      "thread": "thread-1",
+      "revision": "v3",
+      "action": "send",
+      "message": "Require explicit confirmation"
+    },
+    "command": "reviews room write r"
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews publish r",
+    "body": {
+      "targets": [
+        {
+          "resource": {
+            "type": "draft_review",
+            "id": "draft"
+          },
+          "revisionId": "draft-1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "deliveryBaselineRevisionId": "v3"
+    },
+    "key": "delivery",
+    "etag": "\"review-3\""
+  },
+  {
+    "actor": "agt_author",
+    "command": "evidence attach",
+    "body": {
+      "context": {
+        "type": "project_review_session",
+        "id": "r"
+      },
+      "title": "Redacted list",
+      "result": "passed",
+      "targets": [
+        {
+          "resource": {
+            "type": "draft_review",
+            "id": "draft"
+          },
+          "revisionId": "draft-1",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "relations": [
+        {
+          "kind": "requirement",
+          "revisionId": "req1"
+        }
+      ]
+    },
+    "key": "report"
+  },
+  {
+    "actor": "agt_critic",
+    "command": "reviews expectations support r --revision-id v4"
+  },
+  {
+    "actor": "agt_author",
+    "command": "assessments review agent request",
+    "body": {
+      "reviewId": "r",
+      "revisionId": "v4",
+      "assignedAgentId": "agt_critic",
+      "selection": {
+        "baselineRevisionId": "v3",
+        "criterionIds": ["c"],
+        "profileVersionId": "pv",
+        "bindingId": "explicit:pv"
+      }
+    },
+    "key": "assess",
+    "etag": "\"review-4\""
+  },
+  {
+    "actor": "agt_critic",
+    "command": "assessments review claim request",
+    "key": "claim",
+    "etag": "\"request-1\""
+  },
+  {
+    "actor": "agt_critic",
+    "command": "assessments review result request",
+    "body": {
+      "runId": "run",
+      "leaseToken": "placeholder",
+      "generation": 1,
+      "submission": {
+        "outcome": "satisfactory",
+        "summary": "Inspected the redacted list",
+        "findings": [],
+        "evidence": [],
+        "coverage": {
+          "state": "complete",
+          "materialRevisionIds": ["draft-1"],
+          "requirementRevisionIds": ["req1"],
+          "limitations": "",
+          "criteria": [
+            {
+              "id": "c",
+              "state": "covered"
+            }
+          ]
+        }
+      }
+    },
+    "key": "result",
+    "etag": "\"run-1\""
+  },
+  {
+    "actor": "agt_author",
+    "command": "reviews get r --revision-id v4 --coverage {\"baselineRevisionId\":\"v3\",\"limit\":20,\"offset\":0}"
+  }
+]

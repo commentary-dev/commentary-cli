@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { addAssuranceCommands } from "./assurance-commands.js";
 import { addReviewCollaborationCommands } from "./review-collaboration-commands.js";
 import { Command, Option } from "commander";
@@ -227,22 +228,26 @@ export function buildProgram(runtime: CommandRuntime) {
     .action(
       wrap(runtime, async (options) => {
         const client = await makeClient(runtime, { ...options, agent: "" });
-        const result = await client.listConnectionAgents();
+        const result = await client.listAllConnectionAgents();
         if (options.json) runtime.stdout.write(JSON.stringify(result, null, 2) + "\n");
         else if (!result.agents.length)
           runtime.stdout.write("No registered agents on this connection.\n");
         else
           for (const agent of result.agents)
             runtime.stdout.write(
-              `${agent.name ?? "Agent"}  ${agent.id}${agent.purpose ? `  ${agent.purpose}` : ""}\n`,
+              `${agent.name ?? "Agent"}  ${agent.id}${agent.workspaceId ? `  ${agent.workspaceName ?? agent.workspaceId} (${agent.workspaceId})` : ""}${agent.purpose ? `  ${agent.purpose}` : ""}\n`,
             );
       }),
     );
   agents
     .command("create <name>")
-    .description("Create a specialist within the acting agent's permitted access.")
+    .description("Create an agent directly on an all-agents connection or delegate a specialist.")
     .option("--purpose <purpose>", "Describe the specialist's work.")
-    .option("--scope <scope>", "Repeat for each work permission to delegate.", collectOption)
+    .option(
+      "--scope <scope>",
+      "Repeat to grant particular scopes. Omit for all available scopes on an all-agents connection.",
+      collectOption,
+    )
     .requiredOption("--retry-key <key>", "Reuse the same key when retrying the same creation.")
     .action(async function (this: Command, name: string) {
       const options = this.optsWithGlobals<
@@ -252,13 +257,14 @@ export function buildProgram(runtime: CommandRuntime) {
       const result = await client.createSpecialist({
         name,
         purpose: options.purpose,
-        scopes: options.scope ?? [],
+        scopes: options.scope ?? ((options.agent ?? process.env.COMMENTARY_AGENT) ? [] : undefined),
+        workspaceId: options.workspace,
         retry: options.retryKey,
       });
       runtime.stdout.write(
         options.json
           ? JSON.stringify(result.body, null, 2) + "\n"
-          : `Specialist agent ${result.body.agentId}\n`,
+          : `Agent ${result.body.agentId}\n`,
       );
     });
 
@@ -833,6 +839,30 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
   const runtime = runtimeFromOptions(options);
   const program = buildProgram(runtime);
   try {
+    if (argv.includes("--json") && (argv.includes("--help") || argv.includes("-h"))) {
+      const configure = (command: Command) => {
+        // Commander appends human examples after the formatter returns.
+        if (command instanceof EventEmitter) command.removeAllListeners("afterHelp");
+        command.configureHelp({
+          formatHelp: (item, helper) =>
+            JSON.stringify({
+              ok: true,
+              command: helper.commandUsage(item),
+              description: item.description(),
+              options: helper.visibleOptions(item).map((option) => ({
+                flags: option.flags,
+                description: option.description,
+                required: option.mandatory,
+              })),
+              commands: helper
+                .visibleCommands(item)
+                .map((child) => ({ name: child.name(), description: child.description() })),
+            }) + "\n",
+        });
+        command.commands.forEach(configure);
+      };
+      configure(program);
+    }
     await program.parseAsync(argv, { from: "user" });
     return ExitCode.Ok;
   } catch (error) {
@@ -846,6 +876,9 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
     if (commanderError.code?.startsWith("commander.")) {
       if (
         [
+          "assessments",
+          "expectations",
+          "assurance",
           "changes",
           "project",
           "tracker",
@@ -868,6 +901,9 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "assessments",
+          "expectations",
+          "assurance",
           "changes",
           "project",
           "tracker",
@@ -896,6 +932,9 @@ export async function runCli(argv = process.argv.slice(2), options?: RunOptions)
           "inbox",
           "workspace",
           "webhook",
+          "assessments",
+          "expectations",
+          "assurance",
           "changes",
           "project",
           "tracker",

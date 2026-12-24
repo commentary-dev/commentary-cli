@@ -97,6 +97,7 @@ function register(parent: Command, runtime: CommandRuntime, definition: Definiti
       query.limit = pageLimit(options.limit!, definition.limit);
       query.cursor = options.cursor;
     }
+    if (definition.operation === "workspaceList") query.cursor = options.cursor;
     for (const key of [
       "q",
       "section",
@@ -259,6 +260,7 @@ export function addAgentCommands(program: Command, runtime: CommandRuntime) {
     name: "list",
     operation: "workspaceList",
     description: "List workspaces authorized by this credential.",
+    options: [["--cursor <cursor>", "Continue with the returned workspace cursor."]],
   });
   register(workspace, runtime, {
     name: "get",

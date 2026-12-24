@@ -359,13 +359,16 @@ Default login now also requests `commentary.interactions.fulfillment`.
 ### Use several agents on one login
 
 Run `commentary login --choose-permissions` to choose permission groups or all
-available permissions in the browser. Select **Share this connection with named
-agents** and choose the agents to authorize. For a fixed request, use
-`--scope-group forms`, repeat `--scope` for individual permissions, or use
-`--all-scopes` to request all ordinary API permissions advertised by the server.
+available permissions in the browser. Choose **Use workspace agents** to
+authorize the agents for the workspaces you need. Use `--scope-group forms`,
+repeat `--scope` for individual permissions, or use `--all-scopes` to request
+all ordinary API permissions advertised by the server. These options can be
+combined with browser permission selection to start consent with the requested scopes.
+On supported servers, selecting **All permissions** covers future ordinary scopes.
 
 ```bash
 commentary login --profile team --choose-permissions
+commentary login --profile team --workspace ws_example --agent agt_example --all-scopes
 commentary --profile team agents list
 commentary --profile team --agent "Release reviewer" --json interaction list
 commentary --profile team --agent agt_docs --json inbox list
@@ -377,6 +380,14 @@ stable ID in automation and use `agents list` to resolve ambiguous names. Each
 process can select its own agent while sharing the same saved login. A task with
 the credential can select any authorized agent on it. Use separate credentials
 when tasks need restricted access to different identities.
+
+During device login, `--workspace` and `--agent` identify the intended target
+in the consent page and are verified before the new profile credential is saved.
+Login prints the granted scopes, available agents and their workspace access.
+If required scopes or a requested identity are unavailable, the command reports
+the missing access and preserves the previous stored credential.
+With `--json`, the initial device code remains on standard output and the
+verified access summary is written to standard error.
 
 A parent explicitly allowed to create specialists can run
 `commentary --agent agt_release agents create "Release notes" --purpose "Prepare the notes" --scope commentary.review.read --retry-key release-notes-42`.
@@ -1267,6 +1278,19 @@ commentary --json package impact package-1 --from-revision-id revision-1 --to-re
 commentary --json review-session impact compare session-1 --from-revision-id revision-1 --to-revision-id revision-2
 ```
 
+### Embedded Review components
+
+Prepare a static client-only directory containing the HTML entry, relative JavaScript/CSS assets and the bundled Review Component SDK. A native package revision provides the authorized source and anchor. Transfer the renderer separately from the normal static package, publish it with a hosted package renderer definition (empty Tracker operations), and generate a declarative placement from its exact publication receipt.
+
+```sh
+commentary --workspace workspace-1 --json package renderers upload ./pilot-renderer --package package-1 --idempotency-key pilot-bundle-1
+commentary --json package renderers manage package-1 --file renderer-action.json
+commentary --json package renderers list package-1 --revision-id revision-1
+commentary reviews components declaration --file examples/review-component.json
+```
+
+Replace the example IDs and SHA-256 with the actual publication receipt. Insert the emitted Markdown fence into the authored Guide or the Markdown terms of a Decision alternative. Publish through the existing exact native writer using its ETag and retry key. The summary remains readable without opening the optional component. Publishing or revoking a renderer uses the existing server authority; the declaration command is local and performs no publication.
+
 Downloads preserve bytes and MIME, accept at most 25 MiB, and require a new output
 file. JSON output reports its path, size, SHA-256, ETag and correlation ID. Existing
 files are never replaced. Comment actions use the current server schema, for
@@ -1286,6 +1310,114 @@ and source-snapshot resource types; interaction creation keeps its narrower
 supported resource contract. Poll listing accepts `action` (`get`, `list` or
 `markdown`), `pollId`, `threadId`, `outcome` and `after` in its JSON request as
 appropriate. Expired event cursors retain the API's validation exit code 8.
+
+## Collaborative planning candidate (0.8.0)
+
+This checkout adds planning to the existing HTTP v1 commands. It is unpublished.
+Use the local build with a compatible test endpoint and separately authorized
+actors. Existing 0.7.0 requests can omit all planning fields. Run
+`node dist/index.js --json reviews plan --help` for machine-readable help.
+
+### Local two-actor example
+
+Run `npm test -- test/planning-commands.test.ts` from the checkout. The
+[invitation pilot](examples/planning-candidate.json) exercises both actors
+against a mock transport without credentials or a running app. Each row gives
+the actor, command arguments, optional stdin body, idempotency key and quoted
+ETag. These are illustrative inputs, including placeholder hashes and lease.
+For actual calls use the exact authorized server values from the preceding
+steps. Never save a real lease or credential in these files.
+
+1. The author starts a private Draft with [Markdown](examples/planning.md),
+   publishes a Privacy Profile, previews its exact version and saves with the
+   returned preview digest and Review ETag. The [Guide](examples/planning-guide.md)
+   pairs the applied Profile version and binding on one path. Another path uses
+   the same sections without a Profile. Edit paths by publishing new Guide
+   Markdown. Keep stable criterion IDs paired with their methods when reordering.
+2. The author publishes Intent and a plan against the returned Draft targets.
+   Preserve step IDs when revising. Include the prior plan pin's revision ID as
+   `plan.predecessor` and explain the change in `plan.reason`. Omit IDs on new
+   steps for server allocation. Link exact requirements by id, revisionId,
+   sha256 and reviewVersionId, and Decisions by id, revision and version.
+3. The author proposes separate emails. The critic contributes a private link
+   and evaluates it against the author's Privacy dimension. Each comparison
+   publication returns its own pin. Revise with `previous` and `reason`.
+   Synthesize by publishing a new alternative with two to six exact alternative
+   pins in `content.inputs`. Use `--history-id` and `--after` for older pages.
+   Read up to twelve ordered revisions with `--revision-ids`. Missing judgments
+   stay unknown. Publish the chosen pins in `selection` alongside retained
+   Intent and plan pins. An empty selection clears them.
+4. The author opens a native agreement Decision for that publication. Without
+   `--open` this creates a draft. For a choice use `decision case create` with
+   the native composer's exact terms, origin and ordered alternatives. Retain
+   contribution revision IDs as alternative IDs. An authorized person decides.
+   Read the baseline again to confirm agreement before using it in this example.
+5. The author publishes delivery with `deliveryBaselineRevisionId`, attaches
+   a report to the exact requirement and checks support with the critic.
+   Use `evidence read-results` for an existing verification. Reported evidence
+   alone cannot establish independent verification. Read the server's coverage
+   rows, partial flag and nextOffset. Pages hold up to 20 rows through offset 200.
+6. A separately eligible critic claims the assessment, checks the selected
+   criterion and submits against the run ETag. Use the claim's lease only in
+   protected input. The example assumes the evidence was inspected. Report
+   missing evidence and limitations when appropriate. Read the assessment
+   separately from human acceptance. Omit selection for an ordinary assessment.
+
+### Commands and compatibility
+
+The following commands assume a shell function named `cli` that invokes the
+local build with an authorized test profile. Set the endpoint, workspace and
+profile explicitly. Replace illustrative IDs with returned IDs.
+
+```sh
+cli() { node dist/index.js --base-url "${TEST_URL:?}" --workspace "${WORKSPACE:?}" --profile "${PROFILE:?}" --json "$@"; }
+cli reviews plan check --write
+cli reviews create --title Invitations --markdown examples/planning.md --idempotency-key draft-1
+cli reviews get r --revision-id v2 --include-intent true --include-plan true
+cli reviews publish r --file revision.yaml --guide examples/planning-guide.md --etag "$ETAG" --idempotency-key change-1
+cli reviews plan compare r --from v2 --revision-id v3
+cli reviews plan step r --revision-id v3 --step send
+cli reviews plan progress r --revision-id v3
+cli reviews plan map r --revision-id v3 --mapping-version 0 --step send --tracker t --record row --idempotency-key link-send
+cli reviews comparison publish r --file contribution.yaml --idempotency-key option-1
+cli reviews comparison list r --revision-ids '["a1","b1"]'
+cli reviews plan baseline r --revision-id v3
+cli reviews plan coverage r --revision-id v4 --baseline v3 --profile-version pv --limit 20
+cli assessments review agent request --file request.json --baseline v3 --criterion c --profile-version pv --binding explicit:pv --etag "$ETAG" --idempotency-key assess-1
+```
+
+`reviews plan check` checks contract v1 and advertised getReview and
+getReviewComparison operations. Add `--write` for createReview, reviseReview
+and publishReviewComparison. Reads need `commentary.reviews.read`, and these
+writes also need `commentary.reviews.write`. Check each operation's help for
+additional scopes. Authorization is checked per resource. For an unsupported
+endpoint, select a compatible server. On a lost response retry the identical
+body, key and ETag. On a stale edit read the current revision, reconcile and
+use a new key. Never replace an inaccessible historical pin with a newer one.
+
+Read `reviews plan progress` for the exact mapping revision and authorized
+execution status. `reviews plan map` saves the link to an existing record,
+`reviews plan track` creates a checklist for selected steps, and
+`reviews plan unmap` removes links. Reuse the exact retry key and mapping
+revision for a lost response. Continue editing record values through the
+native Tracker commands. Review edit access and Tracker scopes are required.
+Use `reviews work link` for its supported action or finding references.
+
+For a focused conversation use `reviews room write r --file message.json` with
+a send payload containing revision, thread, message and retry. Add
+`--cite '{"kind":"planning","revision":"v3","resource":"step","entry":"send"}'`
+and `--request-agent agt_critic --work-kind challenge` for a cited mention.
+For a formal focused request, a human may use the app or an authorized agent
+with explicit Interaction creation consent may use `reviews room request r
+--file request.json --idempotency-key ask-1`. Include revision, thread, message,
+citations, recipientId and work with phase request, kind and exact target.
+The request is delivered through native communication; the dedicated responder
+is still triggered only by eligible human messages. Reply in the original
+thread with the same citation and kind,
+`--reply-to MESSAGE_ID`, a title and message, and a fresh retry ID. For a cell,
+supply the option revision as entry and the dimension revision as dimension.
+For a criterion include entryRevision. Use the existing `messages check`,
+`messages wait` and `messages watch` commands for delivery.
 
 ## Review Profiles and exact Reviews
 
@@ -1365,3 +1497,7 @@ Set `COMMENTARY_RESPONDER_WEBHOOK_SECRET` from the one-time signing secret.
 Forward `POST /review-responder/wakeup` through the HTTPS proxy to the CLI
 listener, then pass `--webhook-port 8765`. Slow polling recovers lost callbacks.
 Use `--fallback-seconds` to configure its default two-minute interval.
+
+### Publish a readable Review Guide
+
+Use the existing Review planning, comparison, evidence and contribution commands to publish current facts and their exact provenance. A Guide presents the proposed work and its supporting material. Use contextual conversation requests for investigation and follow-up, native Decisions for choices, Tracker commands for execution, and native response or assessment commands for formal requests. Preserve the original criteria and exact revisions. The API and command contracts are unchanged; the Guide no longer embeds native workflows for evaluation, synthesis or execution.

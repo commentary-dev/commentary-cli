@@ -1,0 +1,11 @@
+{
+  "id": "pilot-metrics",
+  "title": "Pilot metrics",
+  "publicationId": "publication-id",
+  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "packageId": "package-id",
+  "packageRevisionId": "package-revision-id",
+  "anchorId": "results",
+  "fallback": "Median acknowledgment was 1.8 seconds. Twelve access checks passed.",
+  "operations": ["readContext", "addContext", "openResource"]
+}

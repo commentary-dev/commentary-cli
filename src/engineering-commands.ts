@@ -1,3 +1,5 @@
+import { addPlanningCommands, planningPayload, planningOptions } from "./planning-commands.js";
+import { addReviewComponentCommands } from "./review-component-commands.js";
 import type { Command } from "commander";
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
@@ -58,6 +60,9 @@ const names: Record<string, string[]> = {
 };
 
 const reviewNames: Record<string, string[]> = {
+  plan_tracking: ["tracking", "get"],
+  plan_tracking_save: ["tracking", "save"],
+  comparison: ["comparison", "list"],
   expectations: ["expectations", "get"],
   versions: ["versions", "list"],
   contents: ["contents", "list"],
@@ -106,6 +111,18 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
     for (const word of words.slice(0, -1))
       parent = parent.commands.find((command) => command.name() === word) ?? parent.command(word);
     const description = {
+      createReview: "Start a planning Draft with --markdown and --title, or supply saved material.",
+      reviseReview:
+        "Publish exact targets with intent, plan, selection, Guide paths or deliveryBaselineRevisionId.",
+      getReview:
+        "Use --revision-id with --include-plan true, --include-intent true or --coverage JSON.",
+      getReviewComparison:
+        "Read exact --revision-ids as a JSON array, or page with --history-id and --after.",
+      publishReviewComparison:
+        "Publish alternative (inputs for synthesis), dimension, evaluation or withdrawal. Revise with previous and reason.",
+      requestReviewResponse: "Request a native response on the selected Review.",
+      requestReviewPlanningWork:
+        "Request focused contribution, challenge, investigation or synthesis with an exact target, thread and recipient. Explicit Interaction creation consent is required.",
       readReviewRoom:
         "Read a conversation, Expectations & evidence, invitations, or an authorized source passage at an exact Review revision.",
       writeReviewRoom:
@@ -137,8 +154,9 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
         command.option(
           `--${key.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)} <value>`,
           `Server ${key} query${properties[key]!.type === "object" ? " as a JSON object" : ""}.`,
-          key === "limit" ? "25" : undefined,
+          key === "limit" ? String(Math.min(25, properties[key]?.maximum ?? 25)) : undefined,
         );
+    planningOptions(command, operation.operationId);
     const event = ["activity", "feedback"].includes(operation.action);
     if (event)
       command.option(
@@ -151,7 +169,7 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
       const routeParams = Object.fromEntries(
         params.map((param, index) => [param, String(args[index])]),
       );
-      const body = payload ? await readProjectPayload(runtime, options) : {};
+      const body = payload ? await planningPayload(runtime, operation.operationId, options) : {};
       for (const key of params)
         if (Object.hasOwn(body, key))
           throw new CliError(`Pass ${key} only as the explicit identifier.`, ExitCode.Usage);
@@ -208,13 +226,15 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
         writeAgentResponse(
           runtime,
           options,
-          reviewUrlResponse(
-            response,
-            client.baseUrl,
-            operation.family,
-            routeParams,
-            options.workspace,
-          ),
+          operation.action.startsWith("comparison")
+            ? response
+            : reviewUrlResponse(
+                response,
+                client.baseUrl,
+                operation.family,
+                routeParams,
+                options.workspace,
+              ),
         );
       } catch (error) {
         if (
@@ -232,6 +252,8 @@ export function addEngineeringCommands(program: Command, runtime: CommandRuntime
     });
   }
   const reviews = families.get("commentary_reviews")!;
+  addPlanningCommands(reviews, runtime);
+  addReviewComponentCommands(reviews, runtime);
   const responder = reviews.commands.find((command) => command.name() === "responder")!;
   addReviewResponderCommand(responder, runtime);
   addResourceCommands(families.get("project_review_session")!, runtime);
@@ -244,9 +266,12 @@ function validateHeaders(options: Options) {
     /(?:comm_pat_|github_pat_|gh[pousr]_|npm_)[A-Za-z0-9_-]{12,}/u.test(options.idempotencyKey)
   )
     throw new CliError("Retry identities must not contain credentials.", ExitCode.Safety);
-  if (options.etag && !/^"[^"\r\n]+"$/u.test(options.etag))
+  if (options.etag !== undefined && !/^"[^"\r\n]+"$/u.test(options.etag))
     throw new CliError("--etag must be an exact strong quoted ETag.", ExitCode.Usage);
-  if (options.idempotencyKey && !/^[\x21-\x7e][\x20-\x7e]{0,199}$/u.test(options.idempotencyKey))
+  if (
+    options.idempotencyKey !== undefined &&
+    !/^[\x21-\x7e][\x20-\x7e]{0,199}$/u.test(options.idempotencyKey)
+  )
     throw new CliError(
       "--idempotency-key must contain 1 to 200 printable ASCII characters.",
       ExitCode.Usage,
@@ -588,15 +613,18 @@ function reviewUrlResponse(
   params: Record<string, string>,
   workspace?: string,
 ) {
-  const withUrl = (value: unknown): unknown => {
+  const withUrl = (value: unknown, nested = false): unknown => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
     const record = value as Record<string, unknown>;
     if (typeof record.canonicalUrl === "string") return record;
     let relative: string | undefined;
     if (family === "commentary_reviews") {
       const id =
-        params.reviewId ??
-        (typeof record.id === "string" && record.subject ? record.id : undefined);
+        (!nested ? params.reviewId : undefined) ??
+        (typeof record.id === "string" && record.subject ? record.id : undefined) ??
+        (typeof record.sessionId === "string" && record.manifestVersion
+          ? record.sessionId
+          : undefined);
       const revision = record.revisionId;
       if (id)
         relative = `/review/collection/${encodeURIComponent(id)}${typeof revision === "string" ? `?${new URLSearchParams({ sessionRevision: revision })}` : ""}`;
@@ -631,7 +659,9 @@ function reviewUrlResponse(
     }
     return {
       ...record,
-      ...(Array.isArray(record.items) ? { items: record.items.map(withUrl) } : {}),
+      ...(Array.isArray(record.items)
+        ? { items: record.items.map((item) => withUrl(item, true)) }
+        : {}),
       ...(relative ? { canonicalUrl: new URL(relative, baseUrl).href } : {}),
     };
   };

@@ -89,9 +89,11 @@ export function isLikelyHtml(content: string) {
   );
 }
 
+const FORM_REVIEW_PATH = /(?:^|\/)[^/]+\.form\.(?:ya?ml|json)$/iu;
+
 export function contentTypeFromPath(filePath: string): DraftContentType | null {
   const extension = getPathExtension(filePath);
-  if (/\.form\.(?:ya?ml|json)$/iu.test(filePath)) return "markdown";
+  if (FORM_REVIEW_PATH.test(filePath)) return "markdown";
   if (SOURCE_EXTENSIONS.has(extension)) return "source_code";
   if (MARKDOWN_EXTENSIONS.has(extension)) {
     return "markdown";
@@ -111,6 +113,7 @@ export function detectContentType(input: {
   requested?: RequestedContentType | undefined;
 }): DraftContentType {
   const requested = input.requested ?? "auto";
+  if (requested === "source_code" && FORM_REVIEW_PATH.test(input.filePath)) return "markdown";
   if (requested !== "auto") {
     if (!["markdown", "html", "plain_text", "source_code"].includes(requested)) {
       throw new CliError("Choose a supported draft content type.", ExitCode.Usage);

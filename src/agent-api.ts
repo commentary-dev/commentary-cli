@@ -44,6 +44,11 @@ export const AGENT_OPERATIONS = {
   deliveryReplay: ["POST", "/webhook-subscriptions/:subscriptionId/deliveries/:deliveryId/replay"],
 } as const;
 
+export type ReviewDecisionOrigin = {
+  reviewId: string;
+  revision: string;
+  surface: "plan-agreement";
+};
 export type AgentOperation = keyof typeof AGENT_OPERATIONS;
 export type AgentRequest = {
   signal?: AbortSignal | undefined;

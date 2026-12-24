@@ -96,8 +96,9 @@ export async function runAssuranceWorkflow(
     const caps = await client.projectOperation("getAssuranceCapabilities", {
       signal: controller.signal,
     });
-    const data = caps.body.data as { operations?: string[] } | undefined;
+    const data = caps.body.data as { contractVersion?: string; operations?: string[] } | undefined;
     if (
+      (data?.contractVersion !== undefined && data.contractVersion !== catalog.contractVersion) ||
       !Array.isArray(data?.operations) ||
       plan.some((step) => !data.operations!.includes(step.operationId))
     )

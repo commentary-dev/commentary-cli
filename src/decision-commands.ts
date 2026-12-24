@@ -226,6 +226,7 @@ export function addDecisionAndFulfillmentCommands(program: Command, runtime: Com
         "HTTP v1 Interaction receipts are read-only: agents cannot approve, reject, choose, answer, or otherwise write receipts. Use decision case for workspace proposals and contributions.",
         "",
         "Examples:",
+        "  commentary decision agreement review_123 --revision version_1 --idempotency-key agree-1 --json",
         "  commentary decision get ixn_123 ixd_123 --json",
         "  commentary decision wait ixn_123 --timeout 300 --json",
         "  commentary decision wait ixn_123 --after ixd_previous --timeout 300 --json",

@@ -1,0 +1,344 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshots discoverable JSON help without credentials or requests > assessments review agent request 1`] = `
+{
+  "command": "commentary assessments review agent request [options]",
+  "commands": [],
+  "description": "requestReviewAgentAssessment; scopes: commentary.assessments.request, commentary.reviews.read, commentary.reviews.write.",
+  "ok": true,
+  "options": [
+    {
+      "description": "Exact assessment baseline.",
+      "flags": "--baseline <revision>",
+      "required": false,
+    },
+    {
+      "description": "Agreed criterion IDs.",
+      "flags": "--criterion <id...>",
+      "required": false,
+    },
+    {
+      "description": "Original Profile version.",
+      "flags": "--profile-version <id>",
+      "required": false,
+    },
+    {
+      "description": "Original Profile binding.",
+      "flags": "--binding <id>",
+      "required": false,
+    },
+    {
+      "description": "Request correlation ID.",
+      "flags": "--correlation-id <id>",
+      "required": false,
+    },
+    {
+      "description": "Exact strong ETag from the previous read.",
+      "flags": "--etag <etag>",
+      "required": true,
+    },
+    {
+      "description": "Reuse only for an exact retry.",
+      "flags": "--idempotency-key <key>",
+      "required": true,
+    },
+    {
+      "description": "JSON/YAML request object.",
+      "flags": "--file <path>",
+      "required": false,
+    },
+    {
+      "description": "Read the request object from standard input.",
+      "flags": "--stdin",
+      "required": false,
+    },
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
+
+exports[`snapshots discoverable JSON help without credentials or requests > decision agreement 1`] = `
+{
+  "command": "commentary decision agreement [options] <reviewId>",
+  "commands": [],
+  "description": "Create a native Decision draft for one exact plan and its expectations.",
+  "ok": true,
+  "options": [
+    {
+      "description": "Request correlation id.",
+      "flags": "--correlation-id <id>",
+      "required": false,
+    },
+    {
+      "description": "Reuse for an identical retry.",
+      "flags": "--idempotency-key <key>",
+      "required": true,
+    },
+    {
+      "description": "Exact Review publication.",
+      "flags": "--revision <id>",
+      "required": true,
+    },
+    {
+      "description": "Open the Decision immediately.",
+      "flags": "--open",
+      "required": false,
+    },
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
+
+exports[`snapshots discoverable JSON help without credentials or requests > reviews comparison list 1`] = `
+{
+  "command": "commentary reviews comparison list [options] <reviewId>",
+  "commands": [],
+  "description": "getReviewComparison; Read exact --revision-ids as a JSON array, or page with --history-id and --after. Scopes: commentary.reviews.read.",
+  "ok": true,
+  "options": [
+    {
+      "description": "Request correlation ID.",
+      "flags": "--correlation-id <id>",
+      "required": false,
+    },
+    {
+      "description": "Server revisionIds query.",
+      "flags": "--revision-ids <value>",
+      "required": false,
+    },
+    {
+      "description": "Server historyId query.",
+      "flags": "--history-id <value>",
+      "required": false,
+    },
+    {
+      "description": "Server after query.",
+      "flags": "--after <value>",
+      "required": false,
+    },
+    {
+      "description": "Server limit query.",
+      "flags": "--limit <value>",
+      "required": false,
+    },
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
+
+exports[`snapshots discoverable JSON help without credentials or requests > reviews comparison publish 1`] = `
+{
+  "command": "commentary reviews comparison publish [options] <reviewId>",
+  "commands": [],
+  "description": "publishReviewComparison; Publish alternative (inputs for synthesis), dimension, evaluation or withdrawal. Revise with previous and reason. Scopes: commentary.reviews.read, commentary.reviews.write.",
+  "ok": true,
+  "options": [
+    {
+      "description": "Request correlation ID.",
+      "flags": "--correlation-id <id>",
+      "required": false,
+    },
+    {
+      "description": "Reuse for an exact retry only.",
+      "flags": "--idempotency-key <key>",
+      "required": true,
+    },
+    {
+      "description": "JSON/core YAML request.",
+      "flags": "--file <path>",
+      "required": false,
+    },
+    {
+      "description": "Read request from standard input.",
+      "flags": "--stdin",
+      "required": false,
+    },
+    {
+      "description": "Alternative narrative Markdown. Supply content.title and summary in the payload.",
+      "flags": "--markdown <file>",
+      "required": false,
+    },
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
+
+exports[`snapshots discoverable JSON help without credentials or requests > reviews plan 1`] = `
+{
+  "command": "commentary reviews plan [options] [command]",
+  "commands": [
+    {
+      "description": "Check HTTP v1 Review and comparison capabilities for this caller.",
+      "name": "check",
+    },
+    {
+      "description": "Read native execution progress and the current mapping revision for an exact plan.",
+      "name": "progress",
+    },
+    {
+      "description": "Link one plan step to an authorized native Tracker record.",
+      "name": "map",
+    },
+    {
+      "description": "Create a checklist Tracker for the selected plan steps.",
+      "name": "track",
+    },
+    {
+      "description": "Remove the native Tracker mapping from the selected plan steps.",
+      "name": "unmap",
+    },
+    {
+      "description": "Compare two exact publications, preserving both native records.",
+      "name": "compare",
+    },
+    {
+      "description": "Read one exact step.",
+      "name": "step",
+    },
+    {
+      "description": "Read the baseline, Intent and plan for an exact publication.",
+      "name": "baseline",
+    },
+    {
+      "description": "Read verification facts for an exact delivery and baseline.",
+      "name": "coverage",
+    },
+    {
+      "description": "display help for command",
+      "name": "help",
+    },
+  ],
+  "description": "Read immutable Review publications and compare stable step IDs.",
+  "ok": true,
+  "options": [
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
+
+exports[`snapshots discoverable JSON help without credentials or requests > reviews publish 1`] = `
+{
+  "command": "commentary reviews publish [options] <reviewId>",
+  "commands": [],
+  "description": "reviseReview; Publish exact targets with intent, plan, selection, Guide paths or deliveryBaselineRevisionId. Scopes: commentary.reviews.read, commentary.reviews.write.",
+  "ok": true,
+  "options": [
+    {
+      "description": "Request correlation ID.",
+      "flags": "--correlation-id <id>",
+      "required": false,
+    },
+    {
+      "description": "Exact strong ETag from the prior read.",
+      "flags": "--etag <etag>",
+      "required": true,
+    },
+    {
+      "description": "Reuse for an exact retry only.",
+      "flags": "--idempotency-key <key>",
+      "required": true,
+    },
+    {
+      "description": "JSON/core YAML request.",
+      "flags": "--file <path>",
+      "required": false,
+    },
+    {
+      "description": "Read request from standard input.",
+      "flags": "--stdin",
+      "required": false,
+    },
+    {
+      "description": "Guide Markdown including optional ReviewPath blocks.",
+      "flags": "--guide <file>",
+      "required": false,
+    },
+    {
+      "description": "Intent narrative Markdown.",
+      "flags": "--intent <file>",
+      "required": false,
+    },
+    {
+      "description": "Plan narrative Markdown. Supply plan.title in the payload.",
+      "flags": "--plan <file>",
+      "required": false,
+    },
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
+
+exports[`snapshots discoverable JSON help without credentials or requests > reviews room write 1`] = `
+{
+  "command": "commentary reviews room write [options] <reviewId>",
+  "commands": [],
+  "description": "writeReviewRoom; Send, propose, or apply a change at an exact Review revision. Include revision and an exact-intent retry ID in the payload. Scopes: commentary.reviews.read, commentary.reviews.write.",
+  "ok": true,
+  "options": [
+    {
+      "description": "Request correlation ID.",
+      "flags": "--correlation-id <id>",
+      "required": false,
+    },
+    {
+      "description": "JSON/core YAML request.",
+      "flags": "--file <path>",
+      "required": false,
+    },
+    {
+      "description": "Read request from standard input.",
+      "flags": "--stdin",
+      "required": false,
+    },
+    {
+      "description": "Exact ReviewRoomCitation JSON object.",
+      "flags": "--cite <json>",
+      "required": false,
+    },
+    {
+      "description": "Mention one agent on a cited work message.",
+      "flags": "--request-agent <id>",
+      "required": false,
+    },
+    {
+      "description": "Return a draft against the original work request.",
+      "flags": "--reply-to <id>",
+      "required": false,
+    },
+    {
+      "description": "contribute, challenge, investigate or synthesize.",
+      "flags": "--work-kind <kind>",
+      "required": false,
+    },
+    {
+      "description": "display help for command",
+      "flags": "-h, --help",
+      "required": false,
+    },
+  ],
+}
+`;
